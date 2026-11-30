@@ -1954,8 +1954,68 @@ function construirTarjetaHistorial(r) {
     }
   });
   card.querySelector(".request-info").appendChild(construirFormAgregarAlumno(r));
+  card.querySelector(".request-info p:nth-of-type(2)")?.insertAdjacentElement("afterend", construirEditorDeClase([r]));
 
   return card;
+}
+
+// "Editar datos de la clase": cambia sede/pista, fecha, hora y modalidad de TODA la sesión de una vez
+// (a todos los alumnos que comparten la tarjeta), en vez de ir alumno por alumno.
+function construirEditorDeClase(grupo) {
+  const base = grupo[0];
+  const horas = HORAS_RESERVA.includes(base.hora) ? HORAS_RESERVA : [...HORAS_RESERVA, base.hora].sort();
+  const pistaActual = pistasCache.find((x) => x.id === base.pistaId);
+  const MODALIDADES = ["Particular", "Grupal (2-4 personas)"];
+  const modalidades = base.modalidad && !MODALIDADES.includes(base.modalidad) ? [...MODALIDADES, base.modalidad] : MODALIDADES;
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "margin:8px 0;";
+  wrap.innerHTML = `
+    <button class="btn btn-outline btn-small" type="button" data-toggle-editar-clase>Editar datos de la clase</button>
+    <div class="form-grid" data-editar-clase-form hidden style="margin-top:8px;">
+      <div class="field field-full">
+        <label>Sede / pista</label>
+        <select data-ec="pistaId">
+          ${pistaActual ? "" : `<option value="">${escapeHtml(base.pistaNombre || "— Elegir pista —")} (actual)</option>`}
+          ${pistasCache.map((x) => `<option value="${x.id}" ${x.id === base.pistaId ? "selected" : ""}>${escapeHtml(x.nombre)} — ${escapeHtml(x.distrito || "")}</option>`).join("")}
+        </select>
+      </div>
+      <div class="field"><label>Fecha</label><input type="date" data-ec="fecha" value="${escapeHtml(base.fecha || "")}"></div>
+      <div class="field"><label>Hora</label><select data-ec="hora">${horas.map((h) => `<option ${h === base.hora ? "selected" : ""}>${h}</option>`).join("")}</select></div>
+      <div class="field"><label>Modalidad</label><select data-ec="modalidad">${modalidades.map((m) => `<option value="${escapeHtml(m)}" ${m === base.modalidad ? "selected" : ""}>${escapeHtml(m)}</option>`).join("")}</select></div>
+      <button class="btn btn-primary btn-small" type="button" data-guardar-editar-clase>Guardar para ${grupo.length === 1 ? "esta clase" : "los " + grupo.length + " alumnos"}</button>
+      <p class="field-hint field-full">Cambia sede/pista, fecha, hora y modalidad de ${grupo.length === 1 ? "esta clase" : "toda la sesión"}. Cobros, costos y feedback de cada alumno no se tocan.</p>
+    </div>
+    <p class="form-msg" data-msg-editar-clase></p>`;
+  const form = wrap.querySelector("[data-editar-clase-form]");
+  const msg = wrap.querySelector("[data-msg-editar-clase]");
+  wrap.querySelector("[data-toggle-editar-clase]").addEventListener("click", () => { form.hidden = !form.hidden; });
+  wrap.querySelector("[data-guardar-editar-clase]").addEventListener("click", async () => {
+    const q = (k) => form.querySelector(`[data-ec="${k}"]`).value;
+    const fecha = q("fecha"), hora = q("hora"), modalidad = q("modalidad"), pistaId = q("pistaId");
+    if (!fecha) { msg.textContent = "Elegí la fecha de la clase."; msg.className = "form-msg error"; return; }
+    const cambios = {};
+    if (fecha !== base.fecha) cambios.fecha = fecha;
+    if (hora !== base.hora) cambios.hora = hora;
+    if (modalidad !== base.modalidad) cambios.modalidad = modalidad;
+    if (pistaId && pistaId !== base.pistaId) {
+      const nueva = pistasCache.find((x) => x.id === pistaId);
+      if (!nueva) { msg.textContent = "No encontré esa pista."; msg.className = "form-msg error"; return; }
+      cambios.pistaId = nueva.id;
+      cambios.pistaNombre = `${nueva.nombre} — ${nueva.distrito}`;
+      cambios.canchaBeelup = esPistaBeelup(cambios.pistaNombre) ? (base.canchaBeelup || "2") : null;
+    }
+    if (!Object.keys(cambios).length) { msg.textContent = "No cambiaste nada."; msg.className = "form-msg"; return; }
+    if ((cambios.fecha || cambios.hora) && !confirmarMovimientoDeClase(base)) return;
+    try {
+      await Promise.all(grupo.map((r) => updateDoc(doc(db, "reservas", r.id), cambios)));
+      msg.textContent = "Clase actualizada.";
+      msg.className = "form-msg ok";
+    } catch (err) {
+      msg.textContent = "No se pudo guardar: " + err.message;
+      msg.className = "form-msg error";
+    }
+  });
+  return wrap;
 }
 
 // Misma sesión grupal en el historial -- cada alumno mantiene su propio
@@ -2189,6 +2249,7 @@ function construirTarjetaHistorialGrupal(grupo) {
   });
 
   card.querySelector(".request-info").appendChild(construirFormAgregarAlumno(base));
+  card.querySelector(".request-info p:nth-of-type(2)")?.insertAdjacentElement("afterend", construirEditorDeClase(grupo));
 
   return card;
 }
