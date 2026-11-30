@@ -44,14 +44,14 @@ function limpiar(d) {
 
 async function cargarEstado({ fs, db, uid, nombre }) {
   const q = (c, ...w) => fs.getDocs(w.length ? fs.query(fs.collection(db, c), ...w) : fs.collection(db, c));
-  const [al, pi, pa, re] = await Promise.all([
-    q("usuarios", fs.where("rol", "==", "alumno")), q("pistas"), q("paquetes"), q("reservas", fs.where("profesorId", "==", uid))
+  const [al, pi, pa, re, gr] = await Promise.all([
+    q("usuarios", fs.where("rol", "==", "alumno")), q("pistas"), q("paquetes"), q("reservas", fs.where("profesorId", "==", uid)), q("grupos")
   ]);
   const migrados = new Set(al.docs.map((d) => d.data().migradoDe).filter(Boolean));
   return {
     profesor: { id: uid, nombre },
     alumnos: al.docs.filter((d) => !migrados.has(d.id)).map(limpiar),
-    pistas: pi.docs.map(limpiar), paquetes: pa.docs.map(limpiar), reservas: re.docs.map(limpiar)
+    pistas: pi.docs.map(limpiar), paquetes: pa.docs.map(limpiar), reservas: re.docs.map(limpiar), grupos: gr.docs.map(limpiar)
   };
 }
 
