@@ -784,7 +784,7 @@ function construirTareasGuia() {
     tareas.push({
       titulo: "Publicá la historia de hoy",
       detalle: `Tema: ${temaDelDia()}. Son 2 láminas listas para subir a Instagram.`,
-      boton: "Ver la historia", destino: ["hoy", "card-historia"]
+      boton: "Ver la historia", destino: ["captacion", "card-historia"]
     });
   }
   return tareas;
