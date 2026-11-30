@@ -97,6 +97,26 @@ ok(!p.errores.length && acc(p, "costos_reservas", "crear")[0]?.datos.costoCancha
 p = plan([{ op: "inventada" }]);
 ok(p.errores.length === 1, "operación desconocida se rechaza");
 
+// vincular clase a paquete / ajustar contador
+const conPaq = () => { const e = base(); e.paquetes.push({ id: "pq3", alumnoId: "a1", tipo: "4 clases", clasesTotales: 4, clasesUsadas: 1, creadoEnSeg: 2 });
+  e.reservas.push({ id: "r3", alumnoId: "a1", alumnoNombre: "Karla Pereda", pistaId: "p1", fecha: "2026-11-17", hora: "16:00", estado: "confirmada", tipoClase: "Clase grupal", montoCobrado: 75, grupoId: "g1" }); return e; };
+p = plan([{ op: "clase.vincularPaquete", alumno: "Karla", fecha: "2026-11-17", paquete: { id: "pq3" } }], conPaq());
+ok(!p.errores.length && acc(p, "paquetes", "actualizar")[0]?.cambios.clasesUsadas === 2 && acc(p, "reservas", "actualizar")[0]?.cambios.paqueteId === "pq3" && acc(p, "reservas", "actualizar")[0]?.cambios.montoCobrado === null, "vincularPaquete liga, descuenta (1→2) y quita el cobro suelto", p.errores.join());
+p = plan([{ op: "clase.vincularPaquete", alumno: "Karla", fecha: "2026-11-10", paquete: { id: "pq3" } }], conPaq());
+ok(!p.errores.length && acc(p, "paquetes", "actualizar").map((a) => `${a.id}:${a.cambios.clasesUsadas}`).join() === "pq1:1,pq3:2", "vincularPaquete mueve de un paquete a otro (devuelve 2→1, descuenta 1→2)", JSON.stringify(p.acciones));
+p = plan([{ op: "clase.vincularPaquete", alumno: "Nicolás", fecha: "2026-11-10", paquete: { id: "pq2" } }], conPaq());
+ok(p.errores.length === 1, "vincularPaquete: alumno sin esa clase da error");
+p = plan([{ op: "clase.vincularPaquete", alumno: "Karla", fecha: "2026-11-17", paquete: { id: "pq2" } }], conPaq());
+ok(p.errores.length === 1 && /no es de/.test(p.errores[0]), "vincularPaquete no liga a un paquete de otro alumno", p.errores.join());
+p = plan([{ op: "paquete.ajustar", paquete: { id: "pq3" }, clasesUsadas: 4 }, { op: "clase.vincularPaquete", alumno: "Karla", fecha: "2026-11-17", paquete: { id: "pq3" } }], conPaq());
+ok(p.errores.length === 1 && /completo/.test(p.errores[0]), "vincularPaquete no pasa el tope del paquete", p.errores.join());
+p = plan([{ op: "paquete.ajustar", paquete: { id: "pq3" }, clasesUsadas: "recalcular" }, { op: "clase.vincularPaquete", alumno: "Karla", fecha: "2026-11-17", paquete: { id: "pq3" } }], conPaq());
+ok(!p.errores.length && acc(p, "paquetes", "actualizar").map((a) => a.cambios.clasesUsadas).join() === "0,1", "ajustar recalcular cuenta las clases ligadas (1→0) y el lote sigue desde ahí", p.errores.join());
+p = plan([{ op: "paquete.ajustar", paquete: { id: "pq1" }, clasesUsadas: 4 }], conPaq());
+ok(!p.errores.length && /⚠/.test(p.lineas[0]), "ajustar a un número distinto de las ligadas avisa", p.lineas.join());
+p = plan([{ op: "paquete.ajustar", paquete: { id: "pq1" }, clasesUsadas: 5 }], conPaq());
+ok(p.errores.length === 1, "ajustar no deja pasar el total del paquete");
+
 // numeración de clases (C-0001)
 const cr = (id, o = {}) => ({ tipo: "crear", col: "reservas", id, datos: { pistaId: "p1", fecha: "2026-12-01", hora: "07:00", ...o } });
 let nm = numerosParaCreadas([], [cr("a"), cr("b"), cr("c", { hora: "09:00" })], 10);

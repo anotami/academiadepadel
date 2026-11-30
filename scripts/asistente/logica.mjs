@@ -256,6 +256,54 @@ const OPS = {
     return `BORRAR clase de ${alumno.nombre} · ${fechaCorta(reserva.fecha)} ${reserva.hora} · ${reserva.pistaNombre}${notas.length ? " → " + notas.join("; ") : ""}`;
   },
 
+  // Liga una clase existente a un paquete del alumno (o la deja suelta con "paquete": "ninguno"),
+  // igual que "Vincular a paquete" del panel: devuelve la clase al paquete anterior, descuenta del
+  // nuevo y borra el monto suelto (ya está pagada dentro del paquete). Nunca pasa el tope del paquete.
+  "clase.vincularPaquete"(e, plan, op) {
+    const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
+    const sinPaquete = op.paquete === "ninguno";
+    const idNuevo = sinPaquete ? null : op.paquete?.id;
+    if (!sinPaquete && !idNuevo) throw new Error('clase.vincularPaquete: indica "paquete": {"id": "..."} o "ninguno".');
+    if ((reserva.paqueteId || null) === idNuevo) throw new Error(`${alumno.nombre} (${fechaCorta(reserva.fecha)}): la clase ya estaba así.`);
+    let nuevo = null;
+    if (idNuevo) {
+      nuevo = e.paquetes.find((p) => p.id === idNuevo);
+      if (!nuevo) throw new Error(`No existe el paquete ${idNuevo}.`);
+      if (nuevo.alumnoId !== alumno.id) throw new Error(`El paquete ${idNuevo} no es de ${alumno.nombre}.`);
+      if ((nuevo.clasesUsadas || 0) >= nuevo.clasesTotales) throw new Error(`El paquete "${nuevo.tipo}" de ${alumno.nombre} ya está completo (${nuevo.clasesUsadas}/${nuevo.clasesTotales}).`);
+    }
+    const notas = [];
+    devolverClaseAlPaquete(e, plan, reserva, notas);
+    const cambios = { paqueteId: idNuevo };
+    if (nuevo) {
+      const antes = nuevo.clasesUsadas || 0;
+      nuevo.clasesUsadas = antes + 1;
+      accion(plan, { tipo: "actualizar", col: "paquetes", id: nuevo.id, cambios: { clasesUsadas: nuevo.clasesUsadas }, antes: { clasesUsadas: antes } });
+      notas.push(`descuenta de su paquete "${nuevo.tipo}" ${nuevo.id.slice(0, 6)} (${antes}/${nuevo.clasesTotales} → ${nuevo.clasesUsadas}/${nuevo.clasesTotales})`);
+      if (reserva.montoCobrado != null) { cambios.montoCobrado = null; notas.push(`quita el cobro suelto S/ ${reserva.montoCobrado}`); }
+    }
+    const antesR = Object.fromEntries(Object.keys(cambios).map((k) => [k, reserva[k] ?? null]));
+    accion(plan, { tipo: "actualizar", col: "reservas", id: reserva.id, cambios, antes: antesR });
+    Object.assign(reserva, cambios);
+    return `VINCULAR clase de ${alumno.nombre} · ${fechaCorta(reserva.fecha)} ${reserva.hora} → ${nuevo ? "paquete " + nuevo.id.slice(0, 6) : "sin paquete"}: ${notas.join("; ")}`;
+  },
+
+  // Corrige el contador de un paquete: "clasesUsadas": número fijo, o "recalcular" (= clases
+  // confirmadas que hoy apuntan a ese paquete, contando los cambios previos del mismo lote).
+  "paquete.ajustar"(e, plan, op) {
+    const p = e.paquetes.find((x) => x.id === op.paquete?.id);
+    if (!p) throw new Error(`paquete.ajustar: no existe el paquete ${op.paquete?.id ?? "(sin id)"}.`);
+    const ligadas = e.reservas.filter((r) => r.paqueteId === p.id && r.estado === "confirmada").length;
+    const valor = op.clasesUsadas === "recalcular" ? ligadas : Number(op.clasesUsadas);
+    if (!Number.isInteger(valor) || valor < 0 || valor > p.clasesTotales) throw new Error(`paquete.ajustar: clasesUsadas debe ser "recalcular" o un entero entre 0 y ${p.clasesTotales}.`);
+    const antes = p.clasesUsadas || 0;
+    if (antes === valor) throw new Error(`El paquete ${p.id.slice(0, 6)} ya está en ${valor}/${p.clasesTotales}.`);
+    p.clasesUsadas = valor;
+    accion(plan, { tipo: "actualizar", col: "paquetes", id: p.id, cambios: { clasesUsadas: valor }, antes: { clasesUsadas: antes } });
+    const aviso = valor !== ligadas ? `  (⚠ paquete ${p.id.slice(0, 6)} de ${p.alumnoNombre || p.alumnoId} queda en ${valor} usadas con ${ligadas} clases ligadas)` : "";
+    return `AJUSTAR paquete "${p.tipo}" ${p.id.slice(0, 6)} de ${p.alumnoNombre || p.alumnoId}: ${antes}/${p.clasesTotales} → ${valor}/${p.clasesTotales}${aviso}`;
+  },
+
   "clase.cerrar"(e, plan, op) {
     const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
     const asistio = op.asistio !== false;
