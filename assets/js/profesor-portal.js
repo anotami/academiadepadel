@@ -2271,13 +2271,29 @@ function poblarSelectsGrupo() {
     .filter((p) => p.estadoPista !== "Bloqueada")
     .map((p) => `<option value="${p.id}">${p.nombre} — ${p.distrito}</option>`)
     .join("");
-  document.getElementById("gr-dia").innerHTML = DIAS.map((d) => `<option>${d}</option>`).join("");
+  document.getElementById("gr-dia").innerHTML = casillasDias([]);
   document.getElementById("gr-hora").innerHTML = HORAS_RESERVA.map((h) => `<option value="${h}">${h}</option>`).join("");
   document.getElementById("gr-monto").value = PRECIOS_CLASE_SUELTA["Grupal (2-4 personas)"];
 
   document.getElementById("gr-cancha-beelup").innerHTML = CANCHAS_BEELUP.map((c) => `<option value="${c}" ${c === "2" ? "selected" : ""}>${c}</option>`).join("");
   document.getElementById("gr-duracion").innerHTML = DURACIONES_CLASE.map((d) => `<option value="${d}" ${d === 60 ? "selected" : ""}>${d}</option>`).join("");
   actualizarVisibilidadCanchaBeelupGrupo();
+}
+
+// Un grupo puede repetirse varios días por semana (ej. martes y jueves).
+// Se guarda en `dias`; los grupos viejos solo tienen `dia` (uno) y se leen igual.
+function diasDeGrupo(g) {
+  const dias = Array.isArray(g.dias) && g.dias.length ? g.dias : (g.dia ? [g.dia] : []);
+  return DIAS.filter((d) => dias.includes(d)); // en orden de la semana
+}
+function textoDias(dias) {
+  return dias.length > 1 ? `${dias.slice(0, -1).join(", ")} y ${dias[dias.length - 1]}` : (dias[0] || "");
+}
+function casillasDias(marcados) {
+  return DIAS.map((d) => `<label class="avail-slot" style="display:inline-flex;"><input type="checkbox" data-dia value="${d}" ${marcados.includes(d) ? "checked" : ""}> ${d}</label>`).join("");
+}
+function diasMarcados(contenedor) {
+  return [...contenedor.querySelectorAll("input[data-dia]:checked")].map((i) => i.value);
 }
 
 function actualizarVisibilidadCanchaBeelupGrupo() {
@@ -2292,7 +2308,7 @@ document.getElementById("form-grupo").addEventListener("submit", async (e) => {
   const nombre = document.getElementById("gr-nombre").value.trim();
   const tipoClase = document.getElementById("gr-tipo").value;
   const pista = pistasCache.find((p) => p.id === document.getElementById("gr-pista").value);
-  const dia = document.getElementById("gr-dia").value;
+  const dias = diasMarcados(document.getElementById("gr-dia"));
   const hora = document.getElementById("gr-hora").value;
   const montoCobrado = Number(document.getElementById("gr-monto").value) || 0;
   const cupoMaximo = Number(document.getElementById("gr-cupo").value) || 1;
@@ -2300,14 +2316,16 @@ document.getElementById("form-grupo").addEventListener("submit", async (e) => {
   const duracionMin = Number(document.getElementById("gr-duracion").value) || 60;
   const canchaBeelup = pista && esPistaBeelup(pistaNombre) ? document.getElementById("gr-cancha-beelup").value : null;
   if (!pista) { msg.textContent = "Elegí una pista válida."; msg.className = "form-msg error"; return; }
+  if (!dias.length) { msg.textContent = "Marcá al menos un día."; msg.className = "form-msg error"; return; }
   try {
     const datosGrupo = {
       nombre, tipoClase, pistaId: pista.id, pistaNombre,
-      dia, hora, montoCobrado, cupoMaximo, duracionMin, miembroIds: [], activo: true, creadoEn: serverTimestamp()
+      dias, dia: dias[0], hora, montoCobrado, cupoMaximo, duracionMin, miembroIds: [], activo: true, creadoEn: serverTimestamp()
     };
     if (canchaBeelup) datosGrupo.canchaBeelup = canchaBeelup;
     await addDoc(collection(db, "grupos"), datosGrupo);
     e.target.reset();
+    document.getElementById("gr-dia").innerHTML = casillasDias([]);
     document.getElementById("gr-cupo").value = 4;
     document.getElementById("gr-monto").value = PRECIOS_CLASE_SUELTA["Grupal (2-4 personas)"];
     document.getElementById("gr-cancha-beelup").value = "2";
@@ -2348,7 +2366,7 @@ function renderGrupos() {
     card.className = "court-card";
     card.innerHTML = `
       <h3>${escapeHtml(g.nombre)} ${g.activo === false ? '<span class="badge badge-rechazada">Pausado</span>' : '<span class="badge badge-confirmada">Activo</span>'}</h3>
-      <p class="court-meta">${escapeHtml(g.dia)} · ${escapeHtml(g.hora)} hrs · ${escapeHtml(g.pistaNombre)}</p>
+      <p class="court-meta">${escapeHtml(textoDias(diasDeGrupo(g)))} · ${escapeHtml(g.hora)} hrs · ${escapeHtml(g.pistaNombre)}</p>
       <p class="court-meta">${escapeHtml(g.tipoClase)} · S/ ${g.montoCobrado} por persona · ${g.duracionMin ?? 60} min${esPistaBeelup(g.pistaNombre) ? ` · Cancha ${escapeHtml(g.canchaBeelup || "2")}` : ""}</p>
       <p><span class="badge ${miembros.length >= g.cupoMaximo ? "badge-pendiente" : "badge-confirmada"}">${miembros.length}/${g.cupoMaximo} cupos</span></p>
       <p>${miembros.length ? miembros.map((a) => `<span class="badge badge-confirmada">${escapeHtml(a.nombre)}</span>`).join(" ") : '<span class="court-meta">Sin alumnos todavía — asignalos desde "Tus alumnos".</span>'}</p>
@@ -2359,7 +2377,7 @@ function renderGrupos() {
       </div>
       <div class="form-grid" data-editar-form hidden style="margin:10px 0;">
         <div class="field"><label>Nombre</label><input type="text" data-campo="nombre" value="${escapeHtml(g.nombre)}"></div>
-        <div class="field"><label>Día</label><select data-campo="dia">${DIAS.map((d) => `<option ${d === g.dia ? "selected" : ""}>${d}</option>`).join("")}</select></div>
+        <div class="field" style="grid-column:1 / -1;"><label>Días</label><div data-campo="dias" style="display:flex; flex-wrap:wrap; gap:6px;">${casillasDias(diasDeGrupo(g))}</div></div>
         <div class="field"><label>Hora</label><select data-campo="hora">${HORAS_RESERVA.map((h) => `<option value="${h}" ${h === g.hora ? "selected" : ""}>${h}</option>`).join("")}</select></div>
         <div class="field"><label>Monto por persona (S/)</label><input type="number" min="0" step="1" data-campo="montoCobrado" value="${g.montoCobrado}"></div>
         <div class="field"><label>Cupo máximo</label><input type="number" min="1" data-campo="cupoMaximo" value="${g.cupoMaximo}"></div>
@@ -2382,10 +2400,12 @@ function renderGrupos() {
     });
     card.querySelector("[data-toggle-editar]").addEventListener("click", () => { form.hidden = !form.hidden; });
     card.querySelector("[data-guardar]").addEventListener("click", async () => {
+      const dias = diasMarcados(form.querySelector('[data-campo="dias"]'));
+      if (!dias.length) { msg.textContent = "Marcá al menos un día."; msg.className = "form-msg error"; return; }
       try {
         const cambios = {
           nombre: form.querySelector('[data-campo="nombre"]').value.trim(),
-          dia: form.querySelector('[data-campo="dia"]').value,
+          dias, dia: dias[0],
           hora: form.querySelector('[data-campo="hora"]').value,
           montoCobrado: Number(form.querySelector('[data-campo="montoCobrado"]').value) || 0,
           cupoMaximo: Number(form.querySelector('[data-campo="cupoMaximo"]').value) || 1,
@@ -2434,7 +2454,8 @@ async function generarReservasDeGrupos() {
   const conflictos = [];
 
   for (const g of activos) {
-    const fechas = proximasFechasDia(g.dia, SEMANAS_A_GENERAR);
+    // Todas las fechas de todos sus días (máx. 7 días × 4 semanas = 28, dentro del límite de 30 del "in").
+    const fechas = [...new Set(diasDeGrupo(g).flatMap((d) => proximasFechasDia(d, SEMANAS_A_GENERAR)))].sort();
     if (!fechas.length) continue;
     let existentes;
     let canceladasDelGrupo = [];
