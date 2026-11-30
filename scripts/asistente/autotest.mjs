@@ -1,5 +1,5 @@
 // Pruebas sin conexión: node autotest.mjs
-import { planificar, numerosParaCreadas, claveClase, codigoClase } from "./logica.mjs";
+import { planificar, numerosParaCreadas, claveClase, codigoClase, telefonoValido } from "./logica.mjs";
 
 const base = () => ({
   profesor: { id: "prof", nombre: "Gabriel" },
@@ -42,6 +42,11 @@ p = plan([{ op: "alumno.modificar", alumno: "Karla", cambios: { rol: "profesor" 
 ok(p.errores.length === 1, "alumno.modificar no deja cambiar el rol");
 p = plan([{ op: "alumno.modificar", alumno: "José", cambios: { nivel: "Inicial" } }]);
 ok(p.errores.length === 1 && /ambiguo/i.test(p.errores[0]), "nombre ambiguo se rechaza, no se adivina", p.errores.join());
+
+p = plan([{ op: "alumno.crear", nombre: "Mito Prueba", telefono: "+1 626 825 6871", programa: "Clase individual" }]);
+ok(!p.errores.length && !/⚠/.test(p.lineas[0]), "alumno.crear acepta un teléfono extranjero con +código de país sin avisar", p.lineas.join());
+ok(telefonoValido("987 654 321") && telefonoValido("+51 987654321") && telefonoValido("+34 612 345 678") && telefonoValido("+1 (626) 825-6871"), "teléfonos válidos: peruano con o sin +51 e internacionales");
+ok(!telefonoValido("12345") && !telefonoValido("6268256871") && !telefonoValido("+0 123456789"), "teléfonos inválidos: corto, extranjero sin + o código de país 0");
 
 // clases
 p = plan([{ op: "clase.crear", alumnos: ["Karla"], pista: "La Once", fecha: "2026-11-15", hora: "07:00", tipoClase: "Clase individual", modalidad: "Particular" }]);

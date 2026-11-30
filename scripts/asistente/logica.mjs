@@ -18,6 +18,10 @@ const soles = (n) => `S/ ${Math.round(n * 100) / 100}`;
 const fechaValida = (f) => /^\d{4}-\d{2}-\d{2}$/.test(f || "") && !Number.isNaN(Date.parse(f + "T00:00:00Z"));
 const fechaCorta = (f) => f.split("-").reverse().join("/");
 
+// Teléfono aceptable: celular peruano (9 dígitos, con o sin +51) o número internacional
+// en formato E.164 (+ código de país y 8 a 15 dígitos, ej. +1 626 825 6871). No todos los alumnos son peruanos.
+export const telefonoValido = (t) => !!normalizarTelefonoPeru(t) || /^\+[1-9]\d{7,14}$/.test(String(t ?? "").replace(/[\s().-]/g, ""));
+
 // ---------- Numeración de clases (C-0001) ----------
 // Cada clase (pista + fecha + hora) lleva un número; los alumnos de una misma clase comparten el suyo.
 // `acciones` = acciones "crear reservas" del plan. Reutiliza el número si la clase ya existe en `reservasExistentes`;
@@ -107,7 +111,7 @@ const OPS = {
     const repetido = e.alumnos.find((a) => norm(a.nombre) === norm(nombre) || (tel && String(a.telefono || a.whatsapp || "").replace(/\D/g, "") === tel));
     if (repetido && !op.permitirDuplicado) throw new Error(`Ya existe un alumno parecido: "${repetido.nombre}". Si es otra persona, agrega "permitirDuplicado": true.`);
     const avisos = [];
-    if (op.telefono && !normalizarTelefonoPeru(op.telefono)) avisos.push("el teléfono no parece un celular peruano");
+    if (op.telefono && !telefonoValido(op.telefono)) avisos.push("el teléfono no parece válido: celular peruano de 9 dígitos o internacional con + y código de país");
     if (!op.programa) avisos.push('programa por defecto "Clase individual"');
     const datos = {
       rol: "alumno", nombre, telefono: String(op.telefono || "").trim(), whatsapp: String(op.whatsapp || "").trim(),
