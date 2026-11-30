@@ -111,7 +111,7 @@ ${foto ? `      <div class="sede-hero-foto">${foto}</div>\n` : ""}    </div>
       <div class="card">
         <h2>Horarios generales</h2>
         <p>${esc(s.horarios)}</p>
-        <p>Coordinamos el día y la hora exacta con vos por WhatsApp, según el programa y la disponibilidad de la pista — sin turnos fijos cerrados.</p>
+        <p>Coordinamos el día y la hora exacta con vos por WhatsApp, según el programa y la disponibilidad de la pista — sin horarios fijos cerrados.</p>
       </div>
       <div class="card">
         <h2>Costo de la pista</h2>
@@ -165,7 +165,7 @@ ${preguntas(s).map(([n, r]) => `        <details class="faq-item"><summary>${esc
       <span>${MARCA.nombre}</span>
     </div>
     <p>Lima, Perú · <a href="${waLink("Hola, quiero más información sobre las clases")}" target="_blank" rel="noopener">WhatsApp ${MARCA.telefono}</a> · <a href="${MARCA.instagram}" target="_blank" rel="noopener">Instagram @academiapadelgp</a></p>
-    <p class="footer-copy">© ${new Date().getFullYear()} academiadepadel.pe. Todos los derechos reservados. · <a href="../../privacidad.html">Privacidad</a> · <a href="../../tienda/">Tienda</a></p>
+    <p class="footer-copy">© ${new Date().getFullYear()} academiadepadel.pe. Todos los derechos reservados. · <a href="../../privacidad.html">Privacidad</a> · <a href="https://padelacademia.pe/">Tienda</a></p>
   </div>
 </footer>
 
