@@ -102,6 +102,14 @@ ok(!p.errores.length && acc(p, "costos_reservas", "crear")[0]?.datos.costoCancha
 p = plan([{ op: "inventada" }]);
 ok(p.errores.length === 1, "operación desconocida se rechaza");
 
+// quitar de grupo
+const conGrupo = () => { const e = base(); e.alumnos[2].grupoId = "g1"; e.alumnos[2].grupoNombre = "Viernes"; e.grupos = [{ id: "g1", nombre: "Viernes", miembroIds: ["a3", "a1"] }]; return e; };
+p = plan([{ op: "alumno.quitarDeGrupo", alumno: "Bryan" }], conGrupo());
+ok(!p.errores.length && acc(p, "grupos", "actualizar")[0]?.cambios.miembroIds.join() === "a1" && acc(p, "usuarios", "actualizar")[0]?.cambios.grupoId === null, "quitarDeGrupo lo saca de miembroIds y borra el grupo de su ficha", p.errores.join());
+ok(/⚠ le quedan 1 clases/.test(p.lineas[0]), "…y avisa si le quedan clases del grupo sin dar", p.lineas.join());
+p = plan([{ op: "alumno.quitarDeGrupo", alumno: "Nicolás" }], conGrupo());
+ok(p.errores.length === 1 && /ningún grupo/.test(p.errores[0]), "quitarDeGrupo: alumno sin grupo da error", p.errores.join());
+
 // vincular clase a paquete / ajustar contador
 const conPaq = () => { const e = base(); e.paquetes.push({ id: "pq3", alumnoId: "a1", tipo: "4 clases", clasesTotales: 4, clasesUsadas: 1, creadoEnSeg: 2 });
   e.reservas.push({ id: "r3", alumnoId: "a1", alumnoNombre: "Karla Pereda", pistaId: "p1", fecha: "2026-11-17", hora: "16:00", estado: "confirmada", tipoClase: "Clase grupal", montoCobrado: 75, grupoId: "g1" }); return e; };

@@ -140,6 +140,27 @@ const OPS = {
     return `MODIFICAR alumno "${antes.nombre ?? alumno.nombre}": ${Object.keys(nuevos).map((k) => `${k}: ${antes[k] ?? "(vacío)"} → ${nuevos[k]}`).join("; ")}`;
   },
 
+  // Saca al alumno de su Grupo fijo (igual que elegir "ninguno" en su ficha del panel): lo quita de
+  // miembroIds del grupo y borra grupoId/grupoNombre de su ficha. Así el panel deja de generarle clases
+  // nuevas; las que ya existen no se tocan (cancelarlas aparte con clase.modificar).
+  "alumno.quitarDeGrupo"(e, plan, op) {
+    const alumno = buscarAlumno(e, op.alumno);
+    const grupos = (e.grupos || []).filter((g) => (g.miembroIds || []).includes(alumno.id) || g.id === alumno.grupoId);
+    if (!grupos.length) throw new Error(`${alumno.nombre} no está en ningún grupo.`);
+    for (const g of grupos) {
+      const antes = [...(g.miembroIds || [])];
+      if (!antes.includes(alumno.id)) continue;
+      g.miembroIds = antes.filter((id) => id !== alumno.id);
+      accion(plan, { tipo: "actualizar", col: "grupos", id: g.id, cambios: { miembroIds: g.miembroIds }, antes: { miembroIds: antes } });
+    }
+    if (alumno.grupoId || alumno.grupoNombre) {
+      accion(plan, { tipo: "actualizar", col: "usuarios", id: alumno.id, cambios: { grupoId: null, grupoNombre: null }, antes: { grupoId: alumno.grupoId ?? null, grupoNombre: alumno.grupoNombre ?? null } });
+      alumno.grupoId = null; alumno.grupoNombre = null;
+    }
+    const futuras = e.reservas.filter((r) => r.alumnoId === alumno.id && grupos.some((g) => g.id === r.grupoId) && r.estado === "confirmada" && !r.registrada).length;
+    return `QUITAR a ${alumno.nombre} del grupo ${grupos.map((g) => `"${g.nombre}"`).join(", ")}: el panel ya no le genera clases nuevas${futuras ? `  (⚠ le quedan ${futuras} clases del grupo sin dar: cancelarlas aparte si no va a ir)` : ""}`;
+  },
+
   "clase.crear"(e, plan, op) {
     const alumnos = (Array.isArray(op.alumnos) ? op.alumnos : [op.alumno]).filter(Boolean).map((a) => buscarAlumno(e, a));
     if (!alumnos.length) throw new Error("clase.crear: indica al menos un alumno.");
