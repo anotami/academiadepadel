@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.gstatic.com https://*.googleapis.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://*.firebaseapp.com https://*.gstatic.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.gstatic.com https://*.googleapis.com https://*.firebaseapp.com https://academia-chat.debaja-pe.workers.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://*.firebaseapp.com https://*.gstatic.com https://academia-chat.debaja-pe.workers.dev wss://academia-chat.debaja-pe.workers.dev; frame-src https://www.google.com https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 
 <title>Política de privacidad | academiadepadel.pe</title>
@@ -44,7 +44,7 @@
     <div class="container" style="max-width:760px;">
       <p class="eyebrow">Legal</p>
       <h1 class="section-title">Política de privacidad</h1>
-      <p class="section-sub">Última actualización: 22 de octubre de 2026.</p>
+      <p class="section-sub">Última actualización: 2 de diciembre de 2026.</p>
 
       <h2 style="margin-top:32px;">1. Responsable del tratamiento</h2>
       <p>
@@ -128,13 +128,24 @@
         completá el registro.
       </p>
 
-      <h2>10. Cambios a esta política</h2>
+            <h2 id="chat">10. Chat de la web</h2>
+      <p>El chat de esta web lo atiende Academia de Pádel GP (academiadepadel.pe), operada por Gabriel Pizarro, Lima, Perú.</p>
+      <ul>
+        <li><strong>Qué guardamos:</strong> los mensajes que escribís en el chat y las respuestas de la academia; tu nombre y tu WhatsApp, solo si los dejás (son opcionales); la fecha y hora de cada mensaje y de tu consentimiento. Para frenar el spam, un dato cifrado de tu conexión que se borra a las pocas horas. No guardamos tu IP en claro.</li>
+        <li><strong>Para qué:</strong> solo para responderte y coordinar tus clases. No vendemos ni compartimos tus datos con terceros para publicidad.</li>
+        <li><strong>Dónde se guardan:</strong> en la cuenta de Cloudflare de la academia (Cloudflare Workers y Durable Objects), que actúa como encargado del tratamiento. El contenido del chat no se envía a servicios de inteligencia artificial de terceros. Para evitar spam, el chat usa Cloudflare Turnstile.</li>
+        <li><strong>Cuánto tiempo:</strong> la conversación se borra automáticamente 90 días después del último mensaje, o antes si lo pedís. Desde el chat podés tocar “Borrar mi conversación” en cualquier momento.</li>
+        <li><strong>Menores de edad:</strong> si el alumno es menor de 18 años, tiene que escribir su padre, madre o apoderado.</li>
+        <li><strong>Tus derechos (Ley 29733):</strong> podés pedir acceso, rectificación, cancelación u oposición escribiendo por WhatsApp al +51 957 085 531.</li>
+      </ul>
+
+      <h2>11. Cambios a esta política</h2>
       <p>
         Si actualizamos esta política, cambiaremos la fecha al inicio de esta página. Te recomendamos
         revisarla de vez en cuando.
       </p>
 
-      <h2>11. Contacto</h2>
+      <h2>12. Contacto</h2>
       <p>
         ¿Dudas sobre tus datos o esta política? Escribinos por
         <a href="https://wa.me/51957085531" target="_blank" rel="noopener">WhatsApp al +51 957 085 531</a>.
@@ -155,5 +166,6 @@
 </footer>
 
 <script src="assets/js/main.js?v=14"></script>
+<script src="https://academia-chat.debaja-pe.workers.dev/widget.js" data-privacy="https://academiadepadel.pe/privacidad.html#chat" data-whatsapp="https://wa.me/51957085531?text=Hola%2C%20vi%20academiadepadel.pe%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n" defer></script>  <!-- academia-chat/widget.js -->
 </body>
 </html>
