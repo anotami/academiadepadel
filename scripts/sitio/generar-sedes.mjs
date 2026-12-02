@@ -20,7 +20,7 @@ function preguntas(s) {
   q.push(["¿Qué necesito llevar?", "Ropa deportiva y zapatillas cómodas. Si no tenés pala, coordinamos el préstamo de equipo para tu clase de prueba."]);
   q.push([`¿Quién paga la pista en ${s.nombre}?`, s.costo === "incluido"
     ? "En esta sede la tarifa de tus clases cubre el 100% de la pista. Todos los planes incluyen el alquiler de la pista y la iluminación."
-    : "Si la tarifa de alquiler de la pista supera los S/ 80 por hora, la diferencia corre por tu cuenta. Siempre te avisamos el monto exacto antes de dejarte agendado."]);
+    : "Si la tarifa de alquiler de la pista supera los S/ 60 por hora, la diferencia corre por tu cuenta. Siempre te avisamos el monto exacto antes de dejarte agendado."]);
   return q;
 }
 
@@ -117,7 +117,7 @@ ${foto ? `      <div class="sede-hero-foto">${foto}</div>\n` : ""}    </div>
         <h2>Costo de la pista</h2>
         <p>${s.costo === "incluido"
           ? "En esta sede la tarifa de tus clases cubre el 100% de la pista y la iluminación."
-          : "Si la tarifa de alquiler de la pista supera los S/ 80 por hora, la diferencia corre por tu cuenta. Siempre te avisamos el monto exacto antes de dejarte agendado."}</p>
+          : "Si la tarifa de alquiler de la pista supera los S/ 60 por hora, la diferencia corre por tu cuenta. Siempre te avisamos el monto exacto antes de dejarte agendado."}</p>
         <p><a href="../../index.html#precios">Ver planes y tarifas →</a></p>
       </div>
       <div class="card">
