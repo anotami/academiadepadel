@@ -11,7 +11,7 @@ progreso, rentabilidad y retención. Vive en 6 páginas + Firebase como backend
 |---|---|---|
 | `login.html` | Todos | Iniciar sesión o crear cuenta de alumno (con datos de apoderado si es menor de edad, y "quién te invitó"). Enlazado desde el botón "ACCESO PORTAL" del header. |
 | `alumno.html` | Alumno | Paquete de clases, pedir una clase (con selector de profesor si hay más de uno), lista de espera si no hay cupo, cancelar/ver estado de sus reservas, "Mi progreso" (línea de tiempo del feedback), NPS post-clase, tablero "busco con quién jugar", editar sus datos. |
-| `profesor.html` | Profesor | Resumen + rentabilidad real, seguimiento (alumnos en riesgo, paquetes por renovar, cobros pendientes, leads de la jornada gratis), solicitudes pendientes (con validación de disponibilidad), clases por registrar (asistencia + feedback), próximas clases (recordatorio + reprogramar), lista de espera, paquetes, disponibilidad de alumnos, exportar a CSV, sus propios datos (incluye costo por hora). |
+| `profesor.html` | Profesor | Resumen + rentabilidad real, seguimiento (alumnos en riesgo, paquetes por renovar, cobros pendientes, leads de la jornada ¡Conociendo el Pádel!), solicitudes pendientes (con validación de disponibilidad), clases por registrar (asistencia + feedback), próximas clases (recordatorio + reprogramar), lista de espera, paquetes, disponibilidad de alumnos, exportar a CSV, sus propios datos (incluye costo por hora). |
 | `pistas.html` | Alumno y profesor | Directorio de canchas; el profesor puede crear pistas nuevas y editar disponibilidad/estado/costo real de las existentes. |
 | `setup.html` | Solo tú, una vez | Crea las 3 cuentas de ejemplo, siembra/reemplaza la lista de pistas, y una herramienta de prueba (reserva confirmada de ayer). No está enlazado desde ningún menú. |
 
@@ -190,7 +190,7 @@ sistema lo redirige igual a `arbitro.html`.
 7. **Recordatorio:** botón "Recordar" por WhatsApp en cada clase confirmada futura (manual, no automático).
 8. **Paquetes:** el profesor activa 4/8 clases por alumno con monto y estado de pago. El alumno ve cuántas le quedan.
 9. **Rentabilidad:** con el costo real de cada pista y tu costo por hora (ambos privados), el dashboard calcula margen neto real sobre los paquetes ya pagados, usando las reservas efectivamente vinculadas a cada paquete.
-10. **Seguimiento proactivo:** el dashboard marca alumnos sin actividad en 14+ días, paquetes por agotarse, cobros pendientes y leads de la jornada gratis sin convertir — cada uno con su link de WhatsApp.
+10. **Seguimiento proactivo:** el dashboard marca alumnos sin actividad en 14+ días, paquetes por agotarse, cobros pendientes y leads de la jornada ¡Conociendo el Pádel! sin convertir — cada uno con su link de WhatsApp.
 11. **Comunidad:** tablero "busco con quién jugar" para partidos recreativos fuera de clase.
 
 ## Puesta en marcha (una sola vez, ~10 minutos)
