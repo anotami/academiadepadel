@@ -48,6 +48,11 @@ ok(!p.errores.length && !/⚠/.test(p.lineas[0]), "alumno.crear acepta un teléf
 ok(telefonoValido("987 654 321") && telefonoValido("+51 987654321") && telefonoValido("+34 612 345 678") && telefonoValido("+1 (626) 825-6871"), "teléfonos válidos: peruano con o sin +51 e internacionales");
 ok(!telefonoValido("12345") && !telefonoValido("6268256871") && !telefonoValido("+0 123456789"), "teléfonos inválidos: corto, extranjero sin + o código de país 0");
 
+p = plan([{ op: "alumno.modificar", alumno: "Karla", cambios: { programa: "Clínica de Iniciación · noviembre 2026" } }]);
+ok(p.errores.length === 1, "alumno.modificar rechaza un programa fuera de la lista");
+p = plan([{ op: "alumno.modificar", alumno: "Karla", programaLibre: true, cambios: { programa: "Clínica de Iniciación · noviembre 2026" } }]);
+ok(!p.errores.length && p.acciones[0].cambios.programa === "Clínica de Iniciación · noviembre 2026", "…salvo con programaLibre: true", p.errores.join());
+
 // clases
 p = plan([{ op: "clase.crear", alumnos: ["Karla"], pista: "La Once", fecha: "2026-11-15", hora: "07:00", tipoClase: "Clase individual", modalidad: "Particular" }]);
 let r = acc(p, "reservas", "crear")[0];

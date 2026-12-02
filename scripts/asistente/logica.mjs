@@ -131,7 +131,8 @@ const OPS = {
     if (raros.length) throw new Error(`No se puede cambiar: ${raros.join(", ")}. Permitido: ${CAMPOS_ALUMNO.join(", ")}.`);
     if (!Object.keys(cambios).length) throw new Error("alumno.modificar: no hay cambios.");
     if (cambios.nivel && !NIVELES_ALUMNO.includes(cambios.nivel)) throw new Error(`Nivel "${cambios.nivel}" inválido.`);
-    if (cambios.programa && !TIPOS.includes(cambios.programa)) throw new Error(`Programa "${cambios.programa}" inválido.`);
+    // "programaLibre": true deja guardar un texto que no está en la lista (ej. "Clínica de Iniciación · noviembre 2026").
+    if (cambios.programa && !TIPOS.includes(cambios.programa) && !op.programaLibre) throw new Error(`Programa "${cambios.programa}" inválido (si es un texto propio a propósito, agrega "programaLibre": true).`);
     if ("nombre" in cambios && !String(cambios.nombre).trim()) throw new Error("El nombre no puede quedar vacío.");
     const antes = {}; const nuevos = {};
     for (const k of Object.keys(cambios)) { antes[k] = alumno[k] ?? null; nuevos[k] = k === "edad" ? (Number(cambios[k]) || null) : String(cambios[k]).trim(); }
