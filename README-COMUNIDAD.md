@@ -16,7 +16,7 @@ configurado). No agrega backend ni dependencias nuevas.
     envía solo. Guarda cada convocatoria en `convocatorias` para no repetir
     siempre a los mismos.
   - **Leads**: inscritos con interés en clases, con WhatsApp prellenado
-    invitando a la jornada gratuita "¡Conociendo el Pádel!" (sin precio
+    invitando a la jornada "¡Conociendo el Pádel!" (sin precio
     hardcodeado).
   - **Importar desde WhatsApp**: sube el .txt exportado de un grupo, detecta
     teléfonos/categoría/género de forma aproximada y te deja revisar/corregir

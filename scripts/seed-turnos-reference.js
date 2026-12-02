@@ -5,7 +5,7 @@
 // No se ejecuta como parte del sitio — queda acá solo como registro.
 //
 // Crea 5 turnos regulares (3 activos de entrada, 2 guardados sin publicar,
-// para abrir según demanda) + 6 clínicas de iniciación gratuitas, una por
+// para abrir según demanda) + 6 clínicas de iniciación, una por
 // mes, en el primer sábado de cada uno de los próximos 6 meses.
 //
 // Los turnos de mañana se pusieron en Lunes y Jueves (ambos home office,
@@ -101,7 +101,7 @@ function clinicasProximos6Meses() {
     if (mes > 11) { mes = 0; year++; }
     const fecha = primerSabado(year, mes);
     clinicas.push({
-      nombre: `Clínica de Iniciación Gratuita · ${MESES[mes]} ${year}`,
+      nombre: `Clínica de Iniciación · ${MESES[mes]} ${year}`,
       horarioTexto: "Sábado, 6:00 – 8:00 am",
       fecha,
       cupoTotal: 4,

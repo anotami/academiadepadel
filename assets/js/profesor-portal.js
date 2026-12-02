@@ -3442,7 +3442,8 @@ function mostrarDetalleEstadistica(tipo, cardEl) {
 // ---- Seguimiento: riesgo de abandono, renovaciones, cobros pendientes ----
 const DIAS_RIESGO_ABANDONO = 14;
 
-const TIPO_JORNADA_GRATIS = TIPOS_CLASE.find((g) => g.grupo === "Otros").opciones[0];
+// La jornada "¡Conociendo el Pádel!". Antes se llamaba "Jornada gratuita ¡Conociendo el Pádel!": se reconocen los dos nombres.
+const TIPOS_JORNADA = [TIPOS_CLASE.find((g) => g.grupo === "Otros").opciones[0], "Jornada gratuita ¡Conociendo el Pádel!"];
 
 async function cargarSeguimiento(uid) {
   const wrapRiesgo = document.getElementById("lista-riesgo");
@@ -3461,7 +3462,7 @@ async function cargarSeguimiento(uid) {
     renderRiesgoAbandono(wrapRiesgo, reservas);
     renderPorRenovar(wrapRenovar, paquetes);
     renderCobrosPendientes(wrapCobros, paquetes);
-    renderLeadsJornadaGratis(wrapLeads, reservas, paquetes);
+    renderLeadsJornada(wrapLeads, reservas, paquetes);
   } catch (err) {
     mostrarErrorConsulta(wrapRiesgo, err);
     mostrarErrorConsulta(wrapRenovar, err);
@@ -3470,10 +3471,10 @@ async function cargarSeguimiento(uid) {
   }
 }
 
-function renderLeadsJornadaGratis(wrap, reservas, paquetes) {
-  const leads = reservas.filter((r) => r.tipoClase === TIPO_JORNADA_GRATIS && fechaYaPaso(r.fecha, r.hora));
+function renderLeadsJornada(wrap, reservas, paquetes) {
+  const leads = reservas.filter((r) => TIPOS_JORNADA.includes(r.tipoClase) && fechaYaPaso(r.fecha, r.hora));
   if (leads.length === 0) {
-    wrap.innerHTML = '<p class="empty-state">Nadie ha hecho la jornada gratis todavía.</p>';
+    wrap.innerHTML = '<p class="empty-state">Nadie ha hecho la jornada ¡Conociendo el Pádel! todavía.</p>';
     return;
   }
   const alumnosConPaquete = new Set(paquetes.map((p) => p.alumnoId));
@@ -3483,7 +3484,7 @@ function renderLeadsJornadaGratis(wrap, reservas, paquetes) {
     const telefono = soloDigitos(alumno?.telefono);
     const texto = elegirMensaje([
       `Hola ${r.alumnoNombre}, ¿qué te pareció la jornada "Conociendo el Pádel"? Te cuento los paquetes para seguir jugando.`,
-      `${r.alumnoNombre}, ¿cómo te fue en la jornada gratis? Si te gustó, te paso los paquetes para que sigas jugando 🎾`,
+      `${r.alumnoNombre}, ¿cómo te fue en la jornada? Si te gustó, te paso los paquetes para que sigas jugando 🎾`,
       `Hola ${r.alumnoNombre}! Quería saber qué te pareció probar el pádel con nosotros — ¿seguimos con clases?`,
       `${r.alumnoNombre}, contame qué tal la jornada — tengo paquetes que te pueden interesar para continuar.`
     ]);
@@ -3760,7 +3761,7 @@ function renderTurnos() {
     const card = document.createElement("div");
     card.className = "court-card";
     card.innerHTML = `
-      <h3>${escapeHtml(t.nombre)} ${t.tipo === "clinica-gratuita" ? '<span class="badge badge-pendiente">Clínica gratuita</span>' : ""}</h3>
+      <h3>${escapeHtml(t.nombre)} ${t.tipo === "clinica-gratuita" ? '<span class="badge badge-pendiente">Clínica mensual</span>' : ""}</h3>
       ${t.fecha ? `<p class="court-meta"><strong>${formatearFechaLarga(t.fecha)}</strong>${fechaPasada ? ' <span class="badge badge-rechazada">Fecha pasada</span>' : ""}</p>` : ""}
       <p class="court-meta">${escapeHtml(t.horarioTexto)}</p>
       <p>
@@ -4679,10 +4680,10 @@ function renderComunidadLeads() {
   leads.forEach((j) => {
     const telDigits = soloDigitos(j.whatsapp);
     const texto = elegirMensaje([
-      `Hola ${j.nombreCompleto}, vi que te interesa tomar clases de pádel. Tenemos la jornada gratuita "¡Conociendo el Pádel!" para que la pruebes sin compromiso — ¿coordinamos?`,
-      `${j.nombreCompleto}, soy Gabriel de Academia de Pádel GP — tenemos una jornada gratis para probar antes de decidir, ¿te animas?`,
-      `Hola ${j.nombreCompleto}! Vi tu interés en pádel — te invito a "¡Conociendo el Pádel!", una clase de prueba gratis, sin compromiso.`,
-      `${j.nombreCompleto}, ¿querés probar una clase de pádel gratis antes de inscribirte? Coordinamos cuando quieras.`
+      `Hola ${j.nombreCompleto}, vi que te interesa tomar clases de pádel. Tenemos la jornada "¡Conociendo el Pádel!" para que lo pruebes desde cero — ¿coordinamos?`,
+      `${j.nombreCompleto}, soy Gabriel de Academia de Pádel GP — tenemos una jornada para probar el pádel desde cero, ¿te animas?`,
+      `Hola ${j.nombreCompleto}! Vi tu interés en pádel — te invito a "¡Conociendo el Pádel!", una jornada para empezar desde cero.`,
+      `${j.nombreCompleto}, ¿querés probar una clase de pádel antes de inscribirte? Coordinamos cuando quieras.`
     ]);
     const card = document.createElement("div");
     card.className = "court-card";
@@ -4690,7 +4691,7 @@ function renderComunidadLeads() {
       <h3>${escapeHtml(j.nombreCompleto)} <span class="badge ${j.interesadoClases === "si" ? "badge-confirmada" : "badge-pendiente"}">${j.interesadoClases === "si" ? "Interesado" : "Tal vez"}</span></h3>
       <p class="court-meta">${escapeHtml(j.categoria || "—")} · ${escapeHtml(j.distrito || "Sin distrito")}</p>
       ${telDigits
-        ? `<a class="btn btn-whatsapp btn-small" target="_blank" rel="noopener" style="margin-top:8px;" href="https://wa.me/${telDigits}?text=${encodeURIComponent(texto)}">Invitar a la jornada gratis</a>`
+        ? `<a class="btn btn-whatsapp btn-small" target="_blank" rel="noopener" style="margin-top:8px;" href="https://wa.me/${telDigits}?text=${encodeURIComponent(texto)}">Invitar a la jornada</a>`
         : '<p class="court-meta">Sin teléfono.</p>'}`;
     wrap.appendChild(card);
   });

@@ -65,7 +65,7 @@ export const TIPOS_CLASE = [
   },
   {
     grupo: "Otros",
-    opciones: ["Jornada gratuita ¡Conociendo el Pádel!", "Tour de Pádel"]
+    opciones: ["Jornada ¡Conociendo el Pádel!", "Tour de Pádel"]
   }
 ];
 
@@ -101,7 +101,7 @@ export function diaDeSemana(fechaStr) {
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 // "2026-11-07" -> "sábado 7 de noviembre" — para eventos puntuales con fecha
-// concreta (ej. la clínica gratuita mensual), a diferencia de un turno
+// concreta (ej. la clínica de iniciación mensual), a diferencia de un turno
 // recurrente semanal que solo tiene un horario en texto libre.
 export function formatearFechaLarga(fechaStr) {
   const [, m, d] = fechaStr.split("-").map(Number);
