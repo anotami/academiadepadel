@@ -158,7 +158,9 @@ async function main() {
     await asignarNumerosDeClase(ctx, plan, e);
     const dir = process.env.GP_RESPALDOS || path.join(homedir(), "respaldos-academia");
     mkdirSync(dir, { recursive: true });
-    const archivo = path.join(dir, `${new Date().toISOString().replace(/[:.]/g, "-")}_${id}.json`);
+    // Nombre con la hora de Lima (UTC-5, sin horario de verano), no UTC: así coincide con la fecha que ve Gabriel.
+    const horaLima = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 19).replace(/:/g, "-") + "_Lima";
+    const archivo = path.join(dir, `${horaLima}_${id}.json`);
     writeFileSync(archivo, JSON.stringify({ plan: plan.lineas, acciones: plan.acciones }, null, 2));
     console.log(`Respaldo guardado en ${archivo}`);
     for (const a of plan.acciones) {

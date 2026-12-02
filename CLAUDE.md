@@ -1,5 +1,9 @@
 # Instrucciones para Claude: Academia de Pádel GP
 
+## Zona horaria
+- Gabriel está en **Lima (UTC-5, sin horario de verano)**. "Hoy", "esta semana", "mañana" se calculan con la hora de Lima, nunca con la UTC del contenedor (entre las 19:00 y las 24:00 de Lima, UTC ya es el día siguiente). Para saber la fecha de hoy: `TZ=America/Lima date`.
+- El panel ya usa `hoyLima()` (`assets/js/portal-common.js`); en código nuevo, nada de `new Date().toISOString().slice(0, 10)` para "hoy".
+
 ## Reglas de Firestore
 - `firestore.rules` es la única fuente de verdad. Los cambios **no se aplican solos**: Gabriel los publica a mano en Firebase Console → proyecto `academiadepadel-e5441` → Firestore Database → Reglas → Publicar.
 - **Cada vez que haga falta publicar reglas, pegá en el chat el contenido COMPLETO de `firestore.rules` en un bloque de código, listo para copiar y pegar.** No alcanza con dar el nombre del archivo o un link.
