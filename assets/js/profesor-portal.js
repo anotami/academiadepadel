@@ -17,8 +17,8 @@ import { escapeHtml } from "./utils.js?v=1";
 import { temaDelDia } from "./historias-data.js?v=4";
 import { iniciarLibretaTienda } from "./libreta-tienda.js?v=2";
 import { iniciarTiendaInterno } from "./tienda-interno.js?v=1";
-import { numeroParaSesion, formatoCodigo } from "./numeracion-clases.js?v=1";
-import { iniciarControlClases } from "./control-clases.js?v=1";
+import { numeroParaSesion, formatoCodigo, ordenarNumeracion } from "./numeracion-clases.js?v=2";
+import { iniciarControlClases } from "./control-clases.js?v=2";
 import { REFERIDOS, REGEX_CODIGO, generarCodigo, linkInvitacion, mensajeInvitacion } from "./referidos-config.js?v=1";
 
 let currentUid = null;
@@ -1060,6 +1060,21 @@ function agruparPorSesion(reservas) {
 // ---- Próximas confirmadas + clases por registrar ----
 // Una sola consulta (confirmadas) que se reparte en dos listas según la fecha:
 // pasadas sin registrar (asistencia + feedback) y futuras.
+// Mantiene el N° de las clases que todavía no se dieron en orden de fecha (C-0019 el 03/12, C-0020 el 04/12…), aunque una
+// clase se cargue, confirme, reprograme o cancele después que otras más lejanas. Las cerradas y las pasadas no cambian.
+// Corre (con una pausa corta) cada vez que cambian las clases confirmadas; si ya están en orden no escribe nada.
+let ordenTimer = null, ordenando = false, ordenPendiente = false;
+function programarOrdenNumeros() {
+  clearTimeout(ordenTimer);
+  ordenTimer = setTimeout(async () => {
+    if (ordenando) { ordenPendiente = true; return; }
+    ordenando = true;
+    try { await ordenarNumeracion(currentUid, hoyLima()); }
+    catch (e) { console.warn("No se pudo ordenar la numeración de clases:", e.message); }
+    finally { ordenando = false; if (ordenPendiente) { ordenPendiente = false; programarOrdenNumeros(); } }
+  }, 1500);
+}
+
 function cargarConfirmadas(uid) {
   const wrapFuturas = document.getElementById("lista-confirmadas");
   const wrapPorRegistrar = document.getElementById("lista-por-registrar");
@@ -1070,6 +1085,7 @@ function cargarConfirmadas(uid) {
     orderBy("fecha", "asc")
   );
   onSnapshot(q, (snap) => {
+    programarOrdenNumeros();
     const porRegistrar = [];
     const futuras = [];
     const cerradasLista = [];

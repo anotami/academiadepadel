@@ -4,8 +4,8 @@
 import { db, doc, getDoc, collection, query, where, getDocs, serverTimestamp } from "./firebase-app.js?v=18";
 import { runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-import { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases } from "./numeracion-calculo.js?v=1";
-export { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases };
+import { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases, planOrdenar } from "./numeracion-calculo.js?v=2";
+export { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases, planOrdenar };
 const refContador = () => doc(db, "contadores", "clases");
 
 // Reserva `cantidad` números seguidos y devuelve el primero.
@@ -62,4 +62,23 @@ export async function aplicarNumerado(profesorId) {
 export async function ultimoNumero() {
   const snap = await getDoc(refContador());
   return snap.exists() ? Number(snap.data().ultimo) || 0 : 0;
+}
+
+// Deja las clases que todavía no se dieron numeradas en orden de fecha (ver planOrdenar). Se llama al abrir el panel y
+// después de cargar, confirmar o reprogramar clases. Si ya están en orden no escribe nada. El contador solo sube (regla).
+export async function ordenarNumeracion(profesorId, hoy) {
+  const reservas = await cargarReservas(profesorId);
+  const { escrituras, hasta } = planOrdenar(reservas, hoy);
+  if (!escrituras.length) return { escritas: 0 };
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(refContador());
+    const ultimo = snap.exists() ? Number(snap.data().ultimo) || 0 : 0;
+    if (hasta > ultimo) tx.set(refContador(), { ultimo: hasta, actualizadoEn: serverTimestamp() });
+  });
+  for (let i = 0; i < escrituras.length; i += 400) {
+    const lote = writeBatch(db);
+    escrituras.slice(i, i + 400).forEach((e) => lote.update(doc(db, "reservas", e.id), { claseNum: e.claseNum, claseCodigo: e.claseCodigo }));
+    await lote.commit();
+  }
+  return { escritas: escrituras.length };
 }

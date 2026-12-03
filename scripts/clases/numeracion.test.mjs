@@ -1,5 +1,5 @@
 // Pruebas sin conexión de la numeración de clases: node scripts/clases/numeracion.test.mjs
-import { planNumerar, auditarClases, formatoCodigo, agruparSesiones } from "../../assets/js/numeracion-calculo.js";
+import { planNumerar, auditarClases, formatoCodigo, agruparSesiones, planOrdenar } from "../../assets/js/numeracion-calculo.js";
 let fallos = 0; const ok = (c, n, d = "") => { console.log(`${c ? "PASS" : "FAIL"}  ${n}${c ? "" : "  → " + d}`); if (!c) fallos++; };
 const R = (id, o = {}) => ({ id, alumnoId: "a" + id, alumnoNombre: "Alumno " + id, pistaId: "p1", pistaNombre: "Club adidas X3", fecha: "2026-11-20", hora: "07:00", tipoClase: "Adultos", estado: "confirmada", montoCobrado: 120, ...o });
 
@@ -44,4 +44,28 @@ ok(f("13:00").problemas.includes("Dos números en la misma clase"), "marca dos n
 ok(f("14:00").alumnos[0].pago === "Paquete 4 clases" && !f("14:00").problemas.length, "una clase con paquete cuenta como pagada y sin problemas");
 ok(f("07:00").problemas.length === 0 && a.minimo === 1 && a.maximo === 10, "una clase completa no tiene problemas; rango 1 a 10");
 ok(agruparSesiones([R("1"), R("2")]).length === 1, "mismo pista+fecha+hora = misma clase");
+
+// planOrdenar: las clases que no se dieron siguen el orden del calendario
+{
+  const H = "2026-12-03";
+  const rs = [
+    R("p1", { fecha: "2026-12-01", claseNum: 18, claseCodigo: "C-0018", registrada: true }),
+    R("p2", { fecha: "2026-12-02", claseNum: 25, claseCodigo: "C-0025" }), // pasada sin cerrar: fija
+    R("h1", { fecha: "2026-12-03", claseNum: 27, claseCodigo: "C-0027", registrada: true }), // hoy y cerrada: fija
+    R("f1", { fecha: "2026-12-10", claseNum: 19, claseCodigo: "C-0019" }),
+    R("f2", { fecha: "2026-12-05", hora: "16:00", claseNum: 34, claseCodigo: "C-0034" }),
+    R("f3", { fecha: "2026-12-05", hora: "16:00", claseNum: 34, claseCodigo: "C-0034", alumnoId: "x" }),
+    R("f4", { fecha: "2026-12-07", claseNum: 41, claseCodigo: "C-0041" }),
+    R("c1", { fecha: "2026-12-08", estado: "cancelada", claseNum: 20, claseCodigo: "C-0020" }),
+    R("c0", { fecha: "2026-11-20", estado: "cancelada", claseNum: 30, claseCodigo: "C-0030" }) // cancelada pasada: conserva
+  ];
+  const p = planOrdenar(rs, H);
+  const num = (id) => (p.escrituras.find((e) => e.id === id) || rs.find((r) => r.id === id)).claseNum;
+  ok(num("f2") === 31 && num("f3") === 31 && num("f4") === 32 && num("f1") === 33, "futuras en orden de fecha sobre el número fijo más alto", JSON.stringify(p.escrituras));
+  ok(!p.escrituras.some((e) => ["p1", "p2", "h1", "c0"].includes(e.id)), "no toca cerradas, pasadas ni canceladas pasadas");
+  ok(p.escrituras.find((e) => e.id === "c1")?.claseNum === null, "la cancelada a futuro suelta su número");
+  ok(p.hasta === 33, "hasta = último número usado", p.hasta);
+  const yaOrdenado = rs.map((r) => ({ ...r, ...(p.escrituras.find((e) => e.id === r.id) || {}) }));
+  ok(planOrdenar(yaOrdenado, H).escrituras.length === 0, "idempotente: si ya está en orden, no escribe nada");
+}
 console.log(fallos ? `\n${fallos} FALLO(S)` : "\nTodas las pruebas pasan"); process.exit(fallos ? 1 : 0);

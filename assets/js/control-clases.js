@@ -2,7 +2,7 @@
 // También numera las clases que ya estaban cargadas (con vista previa antes de escribir).
 import { db, collection, getDocs } from "./firebase-app.js?v=18";
 import { escapeHtml } from "./utils.js?v=1";
-import { cargarReservas, aplicarNumerado, planNumerar, auditarClases, ultimoNumero, formatoCodigo } from "./numeracion-clases.js?v=1";
+import { cargarReservas, aplicarNumerado, planNumerar, auditarClases, ultimoNumero, formatoCodigo } from "./numeracion-clases.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 let uid = null, reservas = [], auditoria = null, paqueteTipo = {};

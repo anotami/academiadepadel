@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { planificar, usarGeneradorDeIds, SERVER_TS, norm, OPERACIONES, numerosParaCreadas, claveClase, codigoClase } from "./logica.mjs";
 import { firebaseConfig } from "../../assets/js/firebase-config.js";
+import { planOrdenar } from "../../assets/js/numeracion-calculo.js";
 
 const [, , comando, ...resto] = process.argv;
 const flag = (n) => { const i = resto.indexOf(n); return i >= 0 ? resto[i + 1] : undefined; };
@@ -82,6 +83,26 @@ async function asignarNumerosDeClase(ctx, plan, e) {
   console.log(`Numeración: ${cantidad} clase(s) nueva(s)` + (cantidad ? ` desde ${codigoClase(primero)}` : "") + ".");
 }
 
+// Después de aplicar: deja las clases que todavía no se dieron numeradas en orden de fecha (igual que el panel).
+// Las cerradas y las de días pasados no cambian. El contador solo sube (regla de contadores).
+async function ordenarNumeracion(ctx) {
+  const hoy = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10); // hoy en Lima
+  const snap = await ctx.fs.getDocs(ctx.fs.query(ctx.fs.collection(ctx.db, "reservas"), ctx.fs.where("profesorId", "==", ctx.uid)));
+  const { escrituras, hasta } = planOrdenar(snap.docs.map((d) => ({ id: d.id, ...d.data() })), hoy);
+  if (!escrituras.length) return;
+  await ctx.fs.runTransaction(ctx.db, async (tx) => {
+    const ref = ctx.fs.doc(ctx.db, "contadores", "clases");
+    const s = await tx.get(ref); const ultimo = s.exists() ? Number(s.data().ultimo) || 0 : 0;
+    if (hasta > ultimo) tx.set(ref, { ultimo: hasta, actualizadoEn: ctx.fs.serverTimestamp() });
+  });
+  for (let i = 0; i < escrituras.length; i += 400) {
+    const b = ctx.fs.writeBatch(ctx.db);
+    escrituras.slice(i, i + 400).forEach((x) => b.update(ctx.fs.doc(ctx.db, "reservas", x.id), { claseNum: x.claseNum, claseCodigo: x.claseCodigo }));
+    await b.commit();
+  }
+  console.log(`Numeración ordenada por fecha: ${escrituras.length} reserva(s) con N° actualizado.`);
+}
+
 // Deja un pendiente visible en el panel (tarjeta "Pendientes del asistente" con botón Hecho).
 async function dejarPendiente(ctx, { titulo, detalle = "", destino = "clases" }) {
   const ref = ctx.fs.doc(ctx.fs.collection(ctx.db, "pendientes_asistente"));
@@ -96,7 +117,7 @@ function mostrarPlan(plan) {
   plan.acciones.forEach((a) => n[a.tipo]++);
   console.log(`\nResumen: ${n.crear} por crear · ${n.actualizar} por modificar · ${n.borrar} por borrar` + (plan.borra ? "  ⚠ INCLUYE BORRADOS" : ""));
   if (plan.pendientes?.length) console.log(`Al aplicar quedarán ${plan.pendientes.length} pendiente(s) visibles en tu panel:\n` + plan.pendientes.map((p) => "  ☐ " + p.titulo).join("\n"));
-  if (plan.acciones.some((a) => a.tipo === "crear" && a.col === "reservas")) console.log("Numeración: cada clase nueva recibe su N° (C-0001…) al aplicar; los alumnos de una misma clase comparten el número.");
+  if (plan.acciones.some((a) => a.col === "reservas")) console.log("Numeración: al aplicar, las clases que todavía no se dieron quedan numeradas en orden de fecha; los alumnos de una misma clase comparten el número.");
   console.log(`ID DEL PLAN: ${hashDe(plan)}`);
 }
 
@@ -173,6 +194,10 @@ async function main() {
     for (const p of plan.pendientes || []) {
       try { await dejarPendiente(ctx, p); console.log(`  ☐ pendiente dejado en el panel: ${p.titulo}`); }
       catch (err) { console.error(`  (no se pudo dejar el pendiente "${p.titulo}": ${err.message} — ¿publicaste la regla de pendientes_asistente?)`); }
+    }
+    if (plan.acciones.some((a) => a.col === "reservas")) {
+      try { await ordenarNumeracion(ctx); }
+      catch (err) { console.error(`  (no se pudo ordenar la numeración: ${err.message}; el panel la ordena al abrirlo)`); }
     }
     console.log(`Listo: ${plan.acciones.length} escrituras aplicadas.`);
     return ctx;
