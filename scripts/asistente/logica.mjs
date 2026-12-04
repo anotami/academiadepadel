@@ -177,6 +177,8 @@ const OPS = {
     const pistaNombre = `${pista.nombre} — ${pista.distrito}`;
     const avisos = [];
     if (pista.estadoPista === "Bloqueada") avisos.push("la pista está Bloqueada para clases");
+    // Regla de Gabriel: las clases individuales se dan solo en X3, sin excepción.
+    if ((alumnos.length === 1 || modalidad === "Particular") && !/\bx3\b/.test(norm(pista.nombre))) avisos.push("clase individual fuera de X3: la regla es dar las individuales solo en X3");
     let canchaBeelup = null;
     if (esPistaBeelup(pistaNombre)) {
       canchaBeelup = String(op.canchaBeelup || "2");

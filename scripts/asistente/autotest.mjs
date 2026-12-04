@@ -163,5 +163,16 @@ ok(!p.errores.length && p.borra && acc(p, "interesados_grupo", "borrar")[0]?.id 
 p = plan([{ op: "interesado.borrar", interesado: "Luis" }], conInt());
 ok(p.errores.length === 1, "interesado.borrar exige id");
 
+// regla: individuales solo en X3
+{
+  const base1 = { op: "clase.crear", alumno: "Karla", fecha: "2026-12-20", hora: "08:00", tipoClase: "Clase individual", paquete: "ninguno", monto: 120 };
+  let q = plan([{ ...base1, pista: "La Once" }]);
+  ok(!q.errores.length && /fuera de X3/.test(q.lineas[0]), "individual fuera de X3 avisa", q.errores.join() + q.lineas.join());
+  q = plan([{ ...base1, pista: "X3" }]);
+  ok(!q.errores.length && !/fuera de X3/.test(q.lineas[0]), "individual en X3 no avisa", q.errores.join() + q.lineas.join());
+  q = plan([{ ...base1, alumno: undefined, alumnos: ["Karla", "Bryan"], tipoClase: "Clase grupal", pista: "La Once" }]);
+  ok(!q.errores.length && !/fuera de X3/.test(q.lineas[0]), "grupal fuera de X3 no avisa", q.errores.join() + q.lineas.join());
+}
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);
