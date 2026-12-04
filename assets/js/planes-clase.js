@@ -247,7 +247,7 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, minutos, msg) {
         <button class="btn btn-primary btn-small" type="button" data-pc-guardar-eval="cerrar">Guardar, cerrar la clase y armar mensajes</button>
         <button class="btn btn-outline btn-small" type="button" data-pc-guardar-eval="solo">Solo guardar evaluación</button>
       </div>
-      <p class="field-hint">«Cerrar la clase» hace lo mismo que Hoy → ③: marca asistencia (el que «no vino» queda como falta y se le devuelve la clase del paquete) y deja el feedback que el alumno ve en su panel, armado con esta evaluación.</p>
+      <p class="field-hint">«Cerrar la clase» hace lo mismo que Hoy → ③: marca asistencia (el que «no vino» queda como falta y se le devuelve la clase del paquete) y deja el feedback registrado en su ficha, armado con esta evaluación. Al alumno le llega por el mensaje de WhatsApp.</p>
     </div>`;
 
   // El conteo completa la nota de control si todavía está en 0 o 1.
