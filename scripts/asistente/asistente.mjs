@@ -84,7 +84,7 @@ async function asignarNumerosDeClase(ctx, plan, e) {
 }
 
 // Después de aplicar: deja las clases que todavía no se dieron numeradas en orden de fecha (igual que el panel).
-// Las cerradas y las de días pasados no cambian. El contador solo sube (regla de contadores).
+// Las de días pasados no cambian. El contador solo sube (regla de contadores).
 async function ordenarNumeracion(ctx) {
   const hoy = new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10); // hoy en Lima
   const snap = await ctx.fs.getDocs(ctx.fs.query(ctx.fs.collection(ctx.db, "reservas"), ctx.fs.where("profesorId", "==", ctx.uid)));

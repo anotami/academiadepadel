@@ -4,7 +4,7 @@
 import { db, doc, getDoc, collection, query, where, getDocs, serverTimestamp } from "./firebase-app.js?v=18";
 import { runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-import { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases, planOrdenar } from "./numeracion-calculo.js?v=2";
+import { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases, planOrdenar } from "./numeracion-calculo.js?v=3";
 export { formatoCodigo, claveSesion, agruparSesiones, planNumerar, auditarClases, planOrdenar };
 const refContador = () => doc(db, "contadores", "clases");
 

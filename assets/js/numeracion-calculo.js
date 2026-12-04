@@ -61,16 +61,16 @@ export function auditarClases(reservas, paquetesPorId = {}) {
 
 
 // Ordena por fecha los números de las clases que todavía no se dieron, para que el N° siga el calendario aunque una clase
-// se cargue después que otras más lejanas. Fijas (nunca cambian): las cerradas y las de días anteriores a `hoy` (AAAA-MM-DD, Lima).
-// Movibles: clases confirmadas de hoy en adelante sin cerrar; reciben base+1, base+2… en orden de fecha y hora, donde base es el
+// se cargue después que otras más lejanas. Fijas (nunca cambian): las de días anteriores a `hoy` (AAAA-MM-DD, Lima).
+// Movibles: clases confirmadas de hoy en adelante (también las de hoy ya cerradas, para que una clase cargada y cerrada en el
+// mismo día quede en su lugar); reciben base+1, base+2… en orden de fecha y hora, donde base es el
 // número más alto de todo lo fijo. Las canceladas/rechazadas a futuro sueltan su número (ya no hay clase que numerar).
 // Devuelve solo las reservas cuyo número cambia: { escrituras:[{id, claseNum, claseCodigo}], hasta } (hasta = último N° usado).
 export function planOrdenar(reservas, hoy) {
   const futura = (r) => (r.fecha || "") >= hoy;
-  const movibles = agruparSesiones(reservas.filter((r) => r.estado === "confirmada" && futura(r)))
-    .filter((s) => !s.some((r) => r.registrada));
+  const movibles = agruparSesiones(reservas.filter((r) => r.estado === "confirmada" && futura(r)));
   const idsMovibles = new Set(movibles.flat().map((r) => r.id));
-  const sueltas = reservas.filter((r) => futura(r) && (r.estado === "cancelada" || r.estado === "rechazada") && !r.registrada && Number.isInteger(r.claseNum));
+  const sueltas = reservas.filter((r) => futura(r) && (r.estado === "cancelada" || r.estado === "rechazada") && Number.isInteger(r.claseNum));
   const idsSueltas = new Set(sueltas.map((r) => r.id));
   const base = Math.max(0, ...reservas.filter((r) => !idsMovibles.has(r.id) && !idsSueltas.has(r.id)).map((r) => r.claseNum).filter(Number.isInteger));
   const escrituras = [];

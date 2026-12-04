@@ -51,7 +51,7 @@ ok(agruparSesiones([R("1"), R("2")]).length === 1, "mismo pista+fecha+hora = mis
   const rs = [
     R("p1", { fecha: "2026-12-01", claseNum: 18, claseCodigo: "C-0018", registrada: true }),
     R("p2", { fecha: "2026-12-02", claseNum: 25, claseCodigo: "C-0025" }), // pasada sin cerrar: fija
-    R("h1", { fecha: "2026-12-03", claseNum: 27, claseCodigo: "C-0027", registrada: true }), // hoy y cerrada: fija
+    R("h1", { fecha: "2026-12-03", hora: "19:00", claseNum: 41, claseCodigo: "C-0041", registrada: true }), // cargada y cerrada hoy: entra en orden
     R("f1", { fecha: "2026-12-10", claseNum: 19, claseCodigo: "C-0019" }),
     R("f2", { fecha: "2026-12-05", hora: "16:00", claseNum: 34, claseCodigo: "C-0034" }),
     R("f3", { fecha: "2026-12-05", hora: "16:00", claseNum: 34, claseCodigo: "C-0034", alumnoId: "x" }),
@@ -61,10 +61,10 @@ ok(agruparSesiones([R("1"), R("2")]).length === 1, "mismo pista+fecha+hora = mis
   ];
   const p = planOrdenar(rs, H);
   const num = (id) => (p.escrituras.find((e) => e.id === id) || rs.find((r) => r.id === id)).claseNum;
-  ok(num("f2") === 31 && num("f3") === 31 && num("f4") === 32 && num("f1") === 33, "futuras en orden de fecha sobre el número fijo más alto", JSON.stringify(p.escrituras));
-  ok(!p.escrituras.some((e) => ["p1", "p2", "h1", "c0"].includes(e.id)), "no toca cerradas, pasadas ni canceladas pasadas");
+  ok(num("h1") === 31 && num("f2") === 32 && num("f3") === 32 && num("f4") === 33 && num("f1") === 34, "de hoy en adelante en orden de fecha (incluida la de hoy ya cerrada) sobre el número fijo más alto", JSON.stringify(p.escrituras));
+  ok(!p.escrituras.some((e) => ["p1", "p2", "c0"].includes(e.id)), "no toca días pasados (cerrados o no) ni canceladas pasadas");
   ok(p.escrituras.find((e) => e.id === "c1")?.claseNum === null, "la cancelada a futuro suelta su número");
-  ok(p.hasta === 33, "hasta = último número usado", p.hasta);
+  ok(p.hasta === 34, "hasta = último número usado", p.hasta);
   const yaOrdenado = rs.map((r) => ({ ...r, ...(p.escrituras.find((e) => e.id === r.id) || {}) }));
   ok(planOrdenar(yaOrdenado, H).escrituras.length === 0, "idempotente: si ya está en orden, no escribe nada");
 }
