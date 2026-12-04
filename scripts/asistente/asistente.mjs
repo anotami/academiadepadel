@@ -61,6 +61,7 @@ async function cargarEstado({ fs, db, uid, nombre }) {
     alumnos: al.docs.filter((d) => !migrados.has(d.id)).map(limpiar),
     pistas: pi.docs.map(limpiar), paquetes: pa.docs.map(limpiar), reservas: re.docs.map(limpiar), grupos: gr.docs.map(limpiar),
     interesados: await cargarInteresados(q),
+    costosPistas: Object.fromEntries((await q("costos_pistas").catch(() => ({ docs: [] }))).docs.map((d) => [d.id, d.data()])),
     turnos: (await q("turnos_grupales")).docs.map((d) => ({ id: d.id, nombre: d.data().nombre || "", tipo: d.data().tipo || "", fecha: d.data().fecha || "", cupoUsado: d.data().cupoUsado || 0 }))
   };
 }

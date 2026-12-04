@@ -376,6 +376,26 @@ const OPS = {
     return `BORRAR turno "${t.nombre || t.id.slice(0, 6)}"${t.fecha ? " del " + fechaCorta(t.fecha) : ""}${t.cupoUsado ? ` (${t.cupoUsado} cupos usados)` : ""}${op.motivo ? " · " + op.motivo : ""}`;
   },
 
+  // Costo por hora de una pista (costos_pistas, solo el profesor lo ve): costoHoraSinLuz y/o costoHoraConLuz.
+  "pista.costo"(e, plan, op) {
+    const pista = buscarPista(e, op.pista);
+    e.costosPistas = e.costosPistas || {};
+    const actual = e.costosPistas[pista.id];
+    const cambios = {};
+    for (const k of ["costoHoraSinLuz", "costoHoraConLuz"]) {
+      if (op[k] === undefined) continue;
+      const v = Number(op[k]);
+      if (!(v >= 0)) throw new Error(`pista.costo: ${k} inválido.`);
+      if (!actual || actual[k] !== v) cambios[k] = v;
+    }
+    if (!Object.keys(cambios).length) throw new Error(`pista.costo: ${pista.nombre} ya tiene ese costo.`);
+    if (actual) accion(plan, { tipo: "actualizar", col: "costos_pistas", id: pista.id, cambios, antes: Object.fromEntries(Object.keys(cambios).map((k) => [k, actual[k] ?? null])) });
+    else accion(plan, { tipo: "crear", col: "costos_pistas", id: pista.id, datos: { costoHoraSinLuz: 0, costoHoraConLuz: 0, ...cambios } });
+    const antesTxt = Object.keys(cambios).map((k) => `${k === "costoHoraSinLuz" ? "sin luz" : "con luz"} ${actual?.[k] ?? "—"} → ${cambios[k]}`).join("; ");
+    e.costosPistas[pista.id] = { ...(actual || {}), ...cambios };
+    return `COSTO de pista ${pista.nombre}: ${antesTxt} (S/ por hora; las clases ya cargadas no cambian solas)`;
+  },
+
   "clase.cerrar"(e, plan, op) {
     const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
     const asistio = op.asistio !== false;
