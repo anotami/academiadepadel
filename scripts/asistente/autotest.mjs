@@ -174,5 +174,25 @@ ok(p.errores.length === 1, "interesado.borrar exige id");
   ok(!q.errores.length && !/fuera de X3/.test(q.lineas[0]), "grupal fuera de X3 no avisa", q.errores.join() + q.lineas.join());
 }
 
+// turnos
+{
+  const conT = () => ({ ...base(), turnos: [{ id: "t1", nombre: "Clínica", fecha: "2026-12-05", cupoUsado: 2 }, { id: "t2", nombre: "Clínica", fecha: "2027-01-02", cupoUsado: 0 }] });
+  let q = plan([{ op: "turno.borrar", turno: { id: "t1" } }], conT());
+  ok(!q.errores.length && q.borra && /2 cupos usados/.test(q.lineas[0]), "turno.borrar muestra los cupos usados", q.errores.join());
+  q = plan([{ op: "turno.borrar", turno: { id: "zz" } }], conT());
+  ok(q.errores.length === 1, "turno.borrar con id inexistente da error");
+}
+
+// costo de pista
+{
+  const conC = () => ({ ...base(), costosPistas: { p2: { costoHoraSinLuz: 70, costoHoraConLuz: 0 } } });
+  let q = plan([{ op: "pista.costo", pista: "X3", costoHoraSinLuz: 60 }], conC());
+  ok(!q.errores.length && acc(q, "costos_pistas", "actualizar")[0]?.cambios.costoHoraSinLuz === 60, "pista.costo actualiza el costo", q.errores.join());
+  q = plan([{ op: "pista.costo", pista: "X3", costoHoraSinLuz: 70 }], conC());
+  ok(q.errores.length === 1, "pista.costo sin cambio da error");
+  q = plan([{ op: "pista.costo", pista: "La Once", costoHoraSinLuz: 80 }], conC());
+  ok(!q.errores.length && acc(q, "costos_pistas", "crear").length === 1, "pista.costo crea el costo si no existía", q.errores.join());
+}
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);
