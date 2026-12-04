@@ -158,5 +158,10 @@ ok(p.errores.length === 1, "interesado.estado sin cambio da error");
 p = plan([{ op: "interesado.estado", todos: "nuevo", estado: "listo" }], conInt());
 ok(p.errores.length === 1, "interesado.estado rechaza estados inválidos");
 
+p = plan([{ op: "interesado.borrar", interesado: { id: "i2" } }], conInt());
+ok(!p.errores.length && p.borra && acc(p, "interesados_grupo", "borrar")[0]?.id === "i2", "interesado.borrar por id", p.errores.join());
+p = plan([{ op: "interesado.borrar", interesado: "Luis" }], conInt());
+ok(p.errores.length === 1, "interesado.borrar exige id");
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);

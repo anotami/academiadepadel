@@ -354,6 +354,16 @@ const OPS = {
     return `INTERESADOS → ${op.estado} (${cambian.length}): ${nombres.slice(0, 25).join(", ")}${nombres.length > 25 ? "…" : ""}`;
   },
 
+  // Borra un interesado (p. ej. un registro duplicado). Por id, para no borrar al equivocado.
+  "interesado.borrar"(e, plan, op) {
+    const lista = e.interesados || [];
+    const i = lista.find((x) => x.id === op.interesado?.id);
+    if (!i) throw new Error(`interesado.borrar: indica el interesado por id ({ "id": ... }); no existe ${op.interesado?.id ?? "(sin id)"}.`);
+    accion(plan, { tipo: "borrar", col: "interesados_grupo", id: i.id, antes: { ...i } });
+    e.interesados = lista.filter((x) => x.id !== i.id);
+    return `BORRAR interesado ${i.nombre || "(sin nombre)"} ${i.id.slice(0, 6)} (${i.estado})${op.motivo ? " · " + op.motivo : ""}`;
+  },
+
   "clase.cerrar"(e, plan, op) {
     const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
     const asistio = op.asistio !== false;
