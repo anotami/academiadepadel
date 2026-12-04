@@ -422,6 +422,45 @@ const OPS = {
     return `COSTO de pista ${pista.nombre}: ${antesTxt} (S/ por hora; las clases ya cargadas no cambian solas)`;
   },
 
+  // Une dos fichas de la misma persona: pasa las clases y paquetes del duplicado a la
+  // ficha que se queda ("alumno") y borra la ficha duplicada.
+  "alumno.fusionar"(e, plan, op) {
+    const queda = buscarAlumno(e, op.alumno);
+    const dup = buscarAlumno(e, op.duplicado);
+    if (queda.id === dup.id) throw new Error("alumno.fusionar: es la misma ficha.");
+    const rs = e.reservas.filter((r) => r.alumnoId === dup.id);
+    const ps = e.paquetes.filter((p) => p.alumnoId === dup.id);
+    rs.forEach((r) => {
+      const cambios = { alumnoId: queda.id, alumnoNombre: queda.nombre, alumnoTelefono: queda.telefono || r.alumnoTelefono || "" };
+      accion(plan, { tipo: "actualizar", col: "reservas", id: r.id, cambios, antes: { alumnoId: r.alumnoId, alumnoNombre: r.alumnoNombre ?? null, alumnoTelefono: r.alumnoTelefono ?? null } });
+      Object.assign(r, cambios);
+    });
+    ps.forEach((p) => {
+      const cambios = { alumnoId: queda.id, alumnoNombre: queda.nombre };
+      accion(plan, { tipo: "actualizar", col: "paquetes", id: p.id, cambios, antes: { alumnoId: p.alumnoId, alumnoNombre: p.alumnoNombre ?? null } });
+      Object.assign(p, cambios);
+    });
+    const grupos = (e.grupos || []).filter((g) => (g.miembroIds || []).includes(dup.id));
+    grupos.forEach((g) => {
+      const antes = [...g.miembroIds];
+      g.miembroIds = [...new Set(antes.map((id) => (id === dup.id ? queda.id : id)))];
+      accion(plan, { tipo: "actualizar", col: "grupos", id: g.id, cambios: { miembroIds: g.miembroIds }, antes: { miembroIds: antes } });
+    });
+    accion(plan, { tipo: "borrar", col: "usuarios", id: dup.id, antes: { ...dup } });
+    e.alumnos = e.alumnos.filter((a) => a.id !== dup.id);
+    return `UNIR fichas: "${dup.nombre}" → "${queda.nombre}" · pasa ${rs.length} clase(s) y ${ps.length} paquete(s)${grupos.length ? ` y su lugar en ${grupos.length} grupo(s)` : ""}; borra la ficha "${dup.nombre}"`;
+  },
+
+  // Activa o desactiva un grupo fijo (el panel deja de generarle clases si está inactivo).
+  "grupo.estado"(e, plan, op) {
+    const g = buscarPorNombre(e.grupos || [], op.grupo, "grupo");
+    const activo = op.activo !== false;
+    if ((g.activo !== false) === activo) throw new Error(`El grupo "${g.nombre}" ya está ${activo ? "activo" : "inactivo"}.`);
+    accion(plan, { tipo: "actualizar", col: "grupos", id: g.id, cambios: { activo }, antes: { activo: g.activo ?? true } });
+    g.activo = activo;
+    return `GRUPO "${g.nombre}" → ${activo ? "activo" : "INACTIVO (no se generan más clases)"}`;
+  },
+
   "clase.cerrar"(e, plan, op) {
     const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
     const asistio = op.asistio !== false;
