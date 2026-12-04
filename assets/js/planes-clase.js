@@ -12,16 +12,17 @@
 // WhatsApp con la evolución contra las clases anteriores.
 import {
   auth, db, onAuthStateChanged,
-  doc, getDoc, updateDoc, collection, query, where, orderBy, onSnapshot, getDocs, serverTimestamp
+  doc, getDoc, updateDoc, collection, query, where, orderBy, onSnapshot, getDocs, serverTimestamp, arrayUnion
 } from "./firebase-app.js?v=18";
 import { escapeHtml } from "./utils.js?v=1";
 import { formatearFecha, hoyLima, sumarDiasFecha, NIVELES } from "./portal-common.js?v=32";
 import { guardarAsistencia } from "./cierre-clase.js?v=1";
-import { NIVELES_PLAN, FORMATOS, ESCALA, DURACIONES, formatoPorCantidad } from "./planes-clase-data.js?v=2";
+import { NIVELES_PLAN, FORMATOS, ESCALA, DURACIONES, DIFICULTADES, formatoPorCantidad } from "./planes-clase-data.js?v=3";
 import {
   temaPorId, temasDelNivel, armarPlan, nivelPorN, ultimasNotas, estadoTemas, sugerirSiguiente, sugerirParaSesion, notaPorConteo,
-  notasAnteriores, seriePorGolpe, mensajeFeedback, telefonoWhatsapp
-} from "./planes-clase-logica.js?v=3";
+  notasAnteriores, seriePorGolpe, mensajeFeedback, telefonoWhatsapp,
+  dificultadPorId, dificultadesActuales, tocaPreguntar, mensajePreguntaDificultades, idsDesdeNumeros
+} from "./planes-clase-logica.js?v=4";
 
 const $ = (id) => document.getElementById(id);
 const panel = document.querySelector('[data-tabpanel="planes"]');
@@ -78,6 +79,10 @@ function nivelAlumno(alumnoId) {
   return NIVEL_LEGADO[a.nivel] || 1;
 }
 function historialAlumno(alumnoId) { return reservasCache.filter((r) => r.alumnoId === alumnoId); }
+function difAlumno(alumnoId) { return dificultadesActuales(alumnosPorId[alumnoId], historialAlumno(alumnoId)); }
+function idsDif(alumnoId) { return difAlumno(alumnoId)?.ids || []; }
+function telAlumno(r) { return telefonoWhatsapp(r.alumnoTelefono || alumnosPorId[r.alumnoId]?.telefono || alumnosPorId[r.alumnoId]?.whatsapp); }
+const textoDificultades = (ids) => ids.map((id) => dificultadPorId(id)?.label).filter(Boolean).join(", ");
 function nombreAlumno(r) { return r.alumnoNombre || alumnosPorId[r.alumnoId]?.nombre || "Alumno"; }
 function agruparSesiones(reservas) {
   const mapa = new Map();
@@ -129,7 +134,8 @@ function tarjetaSesion(grupo, abiertas) {
   const base = grupo[0];
   const clave = `${base.pistaId}|${base.fecha}|${base.hora}`;
   const conPlan = grupo.find((r) => r.plan && r.plan.temaId);
-  const sugerencia = sugerirParaSesion(grupo.map((r) => ({ nivel: nivelAlumno(r.alumnoId), historial: historialAlumno(r.alumnoId) })));
+  const sugerencia = sugerirParaSesion(grupo.map((r) => ({ nivel: nivelAlumno(r.alumnoId), historial: historialAlumno(r.alumnoId), dificultades: idsDif(r.alumnoId) })));
+  const porPreguntar = grupo.filter((r) => tocaPreguntar(difAlumno(r.alumnoId), historialAlumno(r.alumnoId)).toca);
   const temaSel = conPlan ? conPlan.plan.temaId : sugerencia?.tema?.id;
   const formatoSel = conPlan ? conPlan.plan.formatoId : formatoPorCantidad(grupo.length, base.tipoClase || "");
   const minutosSel = duracionValida(conPlan?.plan?.minutos ?? base.duracionMin ?? 60);
@@ -142,9 +148,13 @@ function tarjetaSesion(grupo, abiertas) {
   card.innerHTML = `
     <div class="request-info" style="flex:1 1 100%;">
       <p class="request-title">${formatearFecha(base.fecha)} · ${escapeHtml(base.hora || "")} hrs · ${escapeHtml(base.pistaNombre || "")}${base.tipoClase ? " — " + escapeHtml(base.tipoClase) : ""}</p>
-      <p>${grupo.map((r) => `${escapeHtml(nombreAlumno(r))} <span class="badge">N${nivelAlumno(r.alumnoId)}</span>`).join(" · ")}</p>
+      <p>${grupo.map((r) => {
+        const ids = idsDif(r.alumnoId);
+        return `${escapeHtml(nombreAlumno(r))} <span class="badge">N${nivelAlumno(r.alumnoId)}</span>${ids.length ? ` <span class="field-hint">(le cuesta: ${escapeHtml(textoDificultades(ids))})</span>` : ""}`;
+      }).join(" · ")}</p>
+      ${porPreguntar.length ? `<p class="field-hint">📋 Preguntale qué le cuesta a: ${porPreguntar.map((r) => escapeHtml(nombreAlumno(r))).join(", ")}. <button class="btn-link" type="button" data-pc="preguntar">Armar la pregunta</button></p>` : ""}
       <p class="field-hint">${conPlan
-        ? `✅ Plan asignado: <strong>${escapeHtml(temaPorId(conPlan.plan.temaId)?.titulo || "")}</strong>`
+        ? `✅ Plan asignado: <strong>${escapeHtml(temaPorId(conPlan.plan.temaId)?.titulo || "")}</strong>${sugerencia && sugerencia.tema.id !== conPlan.plan.temaId && base.fecha >= hoyLima() ? ` · Hoy sugeriría: ${escapeHtml(sugerencia.tema.titulo)} (${escapeHtml(sugerencia.motivo)})` : ""}`
         : sugerencia ? `💡 Sugerido: <strong>${escapeHtml(sugerencia.tema.titulo)}</strong>. ${escapeHtml(sugerencia.motivo)}` : ""}
         ${evaluadas ? ` · Evaluados: ${evaluadas}/${grupo.length}` : pasada ? " · ⚠ Falta evaluar" : ""}</p>
       <div class="form-grid">
@@ -181,6 +191,9 @@ function tarjetaSesion(grupo, abiertas) {
     }
   });
 
+  sel("preguntar")?.addEventListener("click", () => {
+    porPreguntar.forEach((r) => mostrarPregunta(r));
+  });
   sel("mensajes")?.addEventListener("click", () => {
     grupo.filter((r) => r.evaluacion).forEach((r) => mostrarMensaje(r, r.evaluacion));
   });
@@ -234,7 +247,7 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, minutos, msg) {
         <button class="btn btn-primary btn-small" type="button" data-pc-guardar-eval="cerrar">Guardar, cerrar la clase y armar mensajes</button>
         <button class="btn btn-outline btn-small" type="button" data-pc-guardar-eval="solo">Solo guardar evaluación</button>
       </div>
-      <p class="field-hint">«Cerrar la clase» hace lo mismo que Hoy → ③: marca asistencia (el que «no vino» queda como falta y se le devuelve la clase del paquete) y deja el feedback que el alumno ve en su panel, armado con esta evaluación.</p>
+      <p class="field-hint">«Cerrar la clase» hace lo mismo que Hoy → ③: marca asistencia (el que «no vino» queda como falta y se le devuelve la clase del paquete) y deja el feedback registrado en su ficha, armado con esta evaluación. Al alumno le llega por el mensaje de WhatsApp.</p>
     </div>`;
 
   // El conteo completa la nota de control si todavía está en 0 o 1.
@@ -302,7 +315,7 @@ function historialConEvaluacion(r, evaluacion) {
 }
 
 function feedbackDesdeEvaluacion(r, tema, evaluacion) {
-  const sig = sugerirSiguiente(nivelAlumno(r.alumnoId), historialConEvaluacion(r, evaluacion));
+  const sig = sugerirSiguiente(nivelAlumno(r.alumnoId), historialConEvaluacion(r, evaluacion), idsDif(r.alumnoId));
   const trabajados = Object.entries(evaluacion.golpes).filter(([, v]) => v.nota > 0).map(([g]) => g);
   const resumen = Object.entries(evaluacion.golpes).filter(([, v]) => v.nota > 0)
     .map(([g, v]) => `${g}: ${ESCALA.find((e) => e.v === v.nota)?.nombre || ""}${v.total ? ` (${v.adentro}/${v.total})` : ""}`).join(" · ");
@@ -329,17 +342,30 @@ function mostrarMensaje(r, evaluacion) {
     tema,
     evaluacion,
     anteriores: notasAnteriores(historial, r),
-    siguiente: sugerirSiguiente(nivelAlumno(r.alumnoId), historial)
+    siguiente: sugerirSiguiente(nivelAlumno(r.alumnoId), historial, idsDif(r.alumnoId))
   });
-  const tel = telefonoWhatsapp(r.alumnoTelefono || alumnosPorId[r.alumnoId]?.telefono || alumnosPorId[r.alumnoId]?.whatsapp);
-  cont.querySelector(`[data-msg-reserva="${r.id}"]`)?.remove();
+  tarjetaMensaje(`💬 Feedback para ${nombreAlumno(r)} — ${formatearFecha(r.fecha)}`, texto, telAlumno(r), "fb-" + r.id);
+}
+
+function mostrarPregunta(r) {
+  const dif = difAlumno(r.alumnoId);
+  const texto = mensajePreguntaDificultades(nombreAlumno(r), !dif);
+  tarjetaMensaje(`📋 Pregunta para ${nombreAlumno(r)}: ¿qué le cuesta?`, texto, telAlumno(r), "pq-" + r.alumnoId,
+    "Cuando te conteste, cargá los números en Evolución por alumno → «Qué le cuesta».");
+}
+
+function tarjetaMensaje(titulo, texto, tel, clave, nota = "") {
+  const cont = $("pc-mensajes");
+  if (!cont) return;
+  cont.querySelector(`[data-msg-clave="${clave}"]`)?.remove();
   const card = document.createElement("div");
   card.className = "request-card pc-mensaje";
-  card.dataset.msgReserva = r.id;
+  card.dataset.msgClave = clave;
   card.innerHTML = `
     <div class="request-info" style="flex:1 1 100%;">
-      <p class="request-title">💬 Feedback para ${escapeHtml(nombreAlumno(r))} — ${formatearFecha(r.fecha)}</p>
+      <p class="request-title">${escapeHtml(titulo)}</p>
       <textarea rows="9" style="width:100%;" data-texto>${escapeHtml(texto)}</textarea>
+      ${nota ? `<p class="field-hint">${escapeHtml(nota)}</p>` : ""}
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
         ${tel ? `<a class="btn btn-whatsapp btn-small" target="_blank" rel="noopener" data-wa>Enviar por WhatsApp</a>` : `<span class="field-hint">Sin teléfono cargado: copialo y mandalo a mano.</span>`}
         <button class="btn btn-outline btn-small" type="button" data-copiar>Copiar</button>
@@ -433,7 +459,10 @@ function pintarEvolucion() {
   const nivel = nivelAlumno(alumnoId);
   const notas = ultimasNotas(historial);
   const estado = estadoTemas(historial);
-  const sug = sugerirSiguiente(nivel, historial);
+  const dif = difAlumno(alumnoId);
+  const ids = dif?.ids || [];
+  const pregunta = tocaPreguntar(dif, historial);
+  const sug = sugerirSiguiente(nivel, historial, ids);
   const evaluadas = historial.filter((r) => r.evaluacion).sort((a, b) => (b.fecha + (b.hora || "")).localeCompare(a.fecha + (a.hora || "")));
 
   wrap.innerHTML = `
@@ -444,6 +473,20 @@ function pintarEvolucion() {
       </div>
     </div>
     <p class="form-msg" id="pc-nivel-msg"></p>
+    <div class="pc-sugerencia">
+      <p><strong>Qué le cuesta:</strong> ${ids.length ? escapeHtml(textoDificultades(ids)) : "todavía no lo sabemos"}${dif ? ` <span class="field-hint">(${dif.fuente === "alumno" ? "lo contestó en su panel" : "cargado por vos"} el ${formatearFecha(dif.fecha)})</span>` : ""}</p>
+      ${dif?.comentario ? `<p class="field-hint">«${escapeHtml(dif.comentario)}»</p>` : ""}
+      ${pregunta.toca ? `<p class="field-hint">📋 ${escapeHtml(pregunta.motivo)}</p>` : ""}
+      <details id="pc-dif-editor" ${pregunta.toca ? "open" : ""}>
+        <summary class="btn-link">Preguntarle / cargar lo que le cuesta</summary>
+        <button class="btn btn-outline btn-small" type="button" id="pc-dif-preguntar" style="margin:8px 0;">Armar la pregunta por WhatsApp</button>
+        <div class="field"><label>Pegá su respuesta (los números) y se marcan solas</label><input type="text" id="pc-dif-numeros" placeholder="Ej: 2, 5"></div>
+        <div class="pc-dif-lista">${DIFICULTADES.map((d, i) => `<label class="avail-slot" style="display:flex;"><input type="checkbox" value="${d.id}" ${ids.includes(d.id) ? "checked" : ""}> ${i + 1}. ${escapeHtml(d.label)}</label>`).join("")}</div>
+        <div class="field"><label>Lo que te dijo con sus palabras (opcional)</label><input type="text" id="pc-dif-comentario" value="${escapeHtml(dif?.fuente === "profesor" ? dif.comentario : "")}"></div>
+        <button class="btn btn-primary btn-small" type="button" id="pc-dif-guardar">Guardar</button>
+        <p class="form-msg" id="pc-dif-msg"></p>
+      </details>
+    </div>
     <div class="pc-sugerencia">
       <p><strong>Próxima clase sugerida:</strong> ${escapeHtml(sug.tema.titulo)} (nivel ${sug.tema.nivel})</p>
       <p class="field-hint">${escapeHtml(sug.motivo)}</p>
@@ -476,6 +519,26 @@ function pintarEvolucion() {
     }).join("")}</ul>` : `<p class="empty-state">Sin clases evaluadas todavía.</p>`}`;
 
   $("pc-ver-sugerido").addEventListener("click", () => abrirEnVisor(sug.tema.id, "particular"));
+  const r0 = historial[0] || { alumnoId, alumnoNombre: alumnosPorId[alumnoId]?.nombre };
+  $("pc-dif-preguntar").addEventListener("click", () => mostrarPregunta(r0));
+  $("pc-dif-numeros").addEventListener("input", (e) => {
+    const marcados = idsDesdeNumeros(e.target.value);
+    wrap.querySelectorAll('.pc-dif-lista input[type="checkbox"]').forEach((c) => { c.checked = marcados.includes(c.value); });
+  });
+  $("pc-dif-guardar").addEventListener("click", async () => {
+    const m = $("pc-dif-msg");
+    const nuevos = Array.from(wrap.querySelectorAll('.pc-dif-lista input:checked')).map((c) => c.value);
+    const registro = { ids: nuevos, comentario: $("pc-dif-comentario").value.trim(), fecha: hoyLima() };
+    try {
+      await updateDoc(doc(db, "usuarios", alumnoId), { dificultades: registro, dificultadesHist: arrayUnion(registro) });
+      alumnosPorId[alumnoId] = { ...(alumnosPorId[alumnoId] || {}), dificultades: registro };
+      pintarEvolucion();
+      pintarSesiones();
+    } catch (err) {
+      m.textContent = "No se pudo guardar: " + err.message;
+      m.className = "form-msg error";
+    }
+  });
   $("pc-nivel-alumno").addEventListener("change", async (e) => {
     const m = $("pc-nivel-msg");
     try {
