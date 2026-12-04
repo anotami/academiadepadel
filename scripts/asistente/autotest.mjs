@@ -147,5 +147,16 @@ nm = numerosParaCreadas([], [cr("x", { fecha: "2026-12-05" }), cr("y", { fecha: 
 ok(nm.porClave[claveClase(cr("y", { fecha: "2026-12-02" }).datos)] === 1, "numeración: de la clase más vieja a la más nueva");
 ok(codigoClase(3) === "C-0003" && codigoClase(1520) === "C-1520", "numeración: formato C-0001");
 
+// interesados
+const conInt = () => ({ ...conPaq(), interesados: [{ id: "i1", nombre: "Ana Belén", estado: "nuevo" }, { id: "i2", nombre: "Luis", estado: "nuevo" }, { id: "i3", nombre: "Rosa", estado: "descartado" }] });
+p = plan([{ op: "interesado.estado", todos: "nuevo", estado: "contactado" }], conInt());
+ok(!p.errores.length && acc(p, "interesados_grupo", "actualizar").map((a) => a.id).join() === "i1,i2", "interesado.estado todos los nuevos → contactado (no toca descartados)", p.errores.join());
+p = plan([{ op: "interesado.estado", interesado: "ana belen", estado: "descartado" }], conInt());
+ok(!p.errores.length && acc(p, "interesados_grupo", "actualizar")[0]?.id === "i1", "interesado.estado por nombre", p.errores.join());
+p = plan([{ op: "interesado.estado", interesado: "Rosa", estado: "descartado" }], conInt());
+ok(p.errores.length === 1, "interesado.estado sin cambio da error");
+p = plan([{ op: "interesado.estado", todos: "nuevo", estado: "listo" }], conInt());
+ok(p.errores.length === 1, "interesado.estado rechaza estados inválidos");
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);

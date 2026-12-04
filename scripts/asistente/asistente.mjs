@@ -43,6 +43,13 @@ function limpiar(d) {
   return { id: d.id, ...resto, ...(creadoEn?.seconds ? { creadoEnSeg: creadoEn.seconds } : {}) };
 }
 
+// Solo nombre y estado: el teléfono y el correo de los interesados no hacen falta para planificar.
+// Si la cuenta no puede leerlos (regla solo admin), se sigue sin ellos.
+async function cargarInteresados(q) {
+  try { return (await q("interesados_grupo")).docs.map((d) => ({ id: d.id, nombre: d.data().nombre || "", estado: d.data().estado || "nuevo" })); }
+  catch { return []; }
+}
+
 async function cargarEstado({ fs, db, uid, nombre }) {
   const q = (c, ...w) => fs.getDocs(w.length ? fs.query(fs.collection(db, c), ...w) : fs.collection(db, c));
   const [al, pi, pa, re, gr] = await Promise.all([
@@ -52,7 +59,8 @@ async function cargarEstado({ fs, db, uid, nombre }) {
   return {
     profesor: { id: uid, nombre },
     alumnos: al.docs.filter((d) => !migrados.has(d.id)).map(limpiar),
-    pistas: pi.docs.map(limpiar), paquetes: pa.docs.map(limpiar), reservas: re.docs.map(limpiar), grupos: gr.docs.map(limpiar)
+    pistas: pi.docs.map(limpiar), paquetes: pa.docs.map(limpiar), reservas: re.docs.map(limpiar), grupos: gr.docs.map(limpiar),
+    interesados: await cargarInteresados(q)
   };
 }
 

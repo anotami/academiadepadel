@@ -330,6 +330,30 @@ const OPS = {
     return `AJUSTAR paquete "${p.tipo}" ${p.id.slice(0, 6)} de ${p.alumnoNombre || p.alumnoId}: ${antes}/${p.clasesTotales} → ${valor}/${p.clasesTotales}${aviso}`;
   },
 
+  // Interesados (interesados_grupo): cambia el estado de uno ("interesado": nombre o {id})
+  // o de todos los que estén en un estado ("todos": "nuevo"). Estados: nuevo, contactado, descartado.
+  "interesado.estado"(e, plan, op) {
+    const ESTADOS = ["nuevo", "contactado", "descartado"];
+    if (!ESTADOS.includes(op.estado)) throw new Error(`interesado.estado: estado "${op.estado}" inválido. Opciones: ${ESTADOS.join(", ")}.`);
+    const lista = e.interesados || [];
+    let elegidos;
+    if (op.todos) {
+      if (!ESTADOS.includes(op.todos)) throw new Error(`interesado.estado: "todos" debe ser uno de ${ESTADOS.join(", ")}.`);
+      elegidos = lista.filter((i) => (i.estado || "nuevo") === op.todos);
+      if (!elegidos.length) throw new Error(`No hay interesados en estado "${op.todos}".`);
+    } else {
+      elegidos = [buscarPorNombre(lista, op.interesado, "interesado")];
+    }
+    const cambian = elegidos.filter((i) => (i.estado || "nuevo") !== op.estado);
+    if (!cambian.length) throw new Error(`Ya están en estado "${op.estado}".`);
+    cambian.forEach((i) => {
+      accion(plan, { tipo: "actualizar", col: "interesados_grupo", id: i.id, cambios: { estado: op.estado }, antes: { estado: i.estado ?? null } });
+      i.estado = op.estado;
+    });
+    const nombres = cambian.map((i) => i.nombre || i.id.slice(0, 6));
+    return `INTERESADOS → ${op.estado} (${cambian.length}): ${nombres.slice(0, 25).join(", ")}${nombres.length > 25 ? "…" : ""}`;
+  },
+
   "clase.cerrar"(e, plan, op) {
     const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
     const asistio = op.asistio !== false;
@@ -379,6 +403,7 @@ const OPS = {
 
 // Pestaña del panel a la que lleva el pendiente.
 function destinoDeOp(nombreOp) {
+  if (String(nombreOp).startsWith("interesado.")) return "captacion";
   return String(nombreOp).startsWith("alumno.") ? "alumnos" : "clases";
 }
 
