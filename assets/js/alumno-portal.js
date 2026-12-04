@@ -10,6 +10,7 @@ import {
   calcularProgresoAlumno, GOLPES_DESBLOQUEABLES, calcularInsignias, MOSTRAR_VIDEO_ALUMNO, videoClaseHtml, hoyLima
 } from "./portal-common.js?v=32";
 import { escapeHtml } from "./utils.js?v=1";
+import { DIFICULTADES } from "./planes-clase-data.js?v=3";
 import { REFERIDOS, generarCodigo, linkInvitacion, mensajeInvitacion } from "./referidos-config.js?v=1";
 
 let currentUid = null;
@@ -572,7 +573,9 @@ function bloqueEncuesta(r) {
         <label>¿Algo más que quieras contar?</label>
         <input type="text" data-campo-encuesta="comentario" placeholder="Opcional">
       </div>
-      <div class="field">
+      <p class="field-hint" style="margin:10px 0 2px;">¿Qué es lo que más te cuesta hoy? (elegí hasta 2)</p>
+      <div>${DIFICULTADES.map((d) => `<button type="button" class="btn btn-outline btn-small" data-cuesta="${d.id}" style="padding:6px 10px; margin:2px;">${escapeHtml(d.label)}</button>`).join("")}</div>
+      <div class="field" style="margin-top:10px;">
         <label>¿Qué te gustaría mejorar la próxima clase?</label>
         <input type="text" data-campo-encuesta="mejorar" placeholder="Opcional">
       </div>
@@ -595,6 +598,20 @@ function wireEncuesta(card, r) {
       });
     });
   });
+  const cuesta = [];
+  form.querySelectorAll("[data-cuesta]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.cuesta;
+      const i = cuesta.indexOf(id);
+      if (i >= 0) cuesta.splice(i, 1);
+      else { cuesta.push(id); if (cuesta.length > 2) cuesta.shift(); }
+      form.querySelectorAll("[data-cuesta]").forEach((b) => {
+        const activo = cuesta.includes(b.dataset.cuesta);
+        b.classList.toggle("btn-primary", activo);
+        b.classList.toggle("btn-outline", !activo);
+      });
+    });
+  });
   const msg = form.querySelector("[data-msg-encuesta]");
   form.querySelector("[data-enviar-encuesta]").addEventListener("click", async () => {
     if (!seleccion.sentimiento || !seleccion.esfuerzo) {
@@ -607,7 +624,7 @@ function wireEncuesta(card, r) {
     const mejorar = form.querySelector('[data-campo-encuesta="mejorar"]').value.trim();
     try {
       await updateDoc(doc(db, "reservas", r.id), {
-        encuesta: { sentimiento: seleccion.sentimiento, esfuerzo: seleccion.esfuerzo, trabajado, comentario, mejorar },
+        encuesta: { sentimiento: seleccion.sentimiento, esfuerzo: seleccion.esfuerzo, trabajado, comentario, mejorar, cuesta: cuesta.slice() },
         encuestaEn: serverTimestamp()
       });
       msg.textContent = "¡Gracias! Tu profesor ya puede verlo.";

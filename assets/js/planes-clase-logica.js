@@ -1,6 +1,6 @@
 // Lógica pura de los planes de clase (sin Firebase ni DOM), para poder
 // probarla con node: arma el plan de una clase y sugiere la próxima.
-import { TEMAS, FORMATOS, NIVELES_PLAN, CALENTAMIENTO, NOTA_SUPERADO } from "./planes-clase-data.js?v=2";
+import { TEMAS, FORMATOS, NIVELES_PLAN, CALENTAMIENTO, NOTA_SUPERADO, DIFICULTADES, PREGUNTAR_CADA } from "./planes-clase-data.js?v=3";
 
 export const temaPorId = (id) => TEMAS.find((t) => t.id === id) || null;
 export const formatoPorId = (id) => FORMATOS.find((f) => f.id === id) || null;
@@ -94,9 +94,11 @@ export function estadoTemas(historial) {
 
 // Próximo tema sugerido para un alumno en su nivel: el primero del nivel
 // (en orden) que todavía no está superado. Si superó todos, sugiere subir.
-export function sugerirSiguiente(nivelN, historial) {
+export function sugerirSiguiente(nivelN, historial, dificultadIds = []) {
   const n = Number(nivelN) || 1;
   const estado = estadoTemas(historial);
+  const pedido = temaPorDificultades(n, dificultadIds, estado);
+  if (pedido) return pedido;
   const temas = temasDelNivel(n);
   const pendiente = temas.find((t) => !(estado[t.id] && estado[t.id].superado));
   if (pendiente) {
@@ -119,10 +121,78 @@ export function sugerirSiguiente(nivelN, historial) {
 // Para una sesión con varios alumnos: el tema sugerido del alumno con
 // nivel más bajo (la clase se arma para que nadie quede afuera).
 export function sugerirParaSesion(alumnos) {
-  // alumnos: [{ nivel, historial }]
+  // alumnos: [{ nivel, historial, dificultades }]
   if (!alumnos.length) return null;
   const masBajo = alumnos.slice().sort((a, b) => (a.nivel || 1) - (b.nivel || 1))[0];
-  return sugerirSiguiente(masBajo.nivel || 1, masBajo.historial);
+  // En grupo: la dificultad que más se repite entre los alumnos.
+  const votos = {};
+  alumnos.forEach((a) => (a.dificultades || []).forEach((d) => { votos[d] = (votos[d] || 0) + 1; }));
+  const orden = Object.keys(votos).sort((a, b) => votos[b] - votos[a]);
+  return sugerirSiguiente(masBajo.nivel || 1, masBajo.historial, orden);
+}
+
+// ---------- Lo que el alumno dice que le cuesta ----------
+export const dificultadPorId = (id) => DIFICULTADES.find((d) => d.id === id) || null;
+
+// Para la primera dificultad (en orden de prioridad) que tenga un tema
+// pendiente adecuado al nivel: el del nivel del alumno; si no hay, el del
+// nivel siguiente; si no, el más alto por debajo. Nunca un tema superado.
+export function temaPorDificultades(nivel, dificultadIds, estado = {}) {
+  for (const id of dificultadIds || []) {
+    const d = dificultadPorId(id);
+    if (!d) continue;
+    const candidatos = d.temas.map(temaPorId).filter((t) => t && !(estado[t.id] && estado[t.id].superado));
+    if (!candidatos.length) continue;
+    // Nunca más de un nivel por encima (una víbora no se le da a un principiante).
+    const elegido = candidatos.find((t) => t.nivel === nivel)
+      || candidatos.find((t) => t.nivel === nivel + 1)
+      || candidatos.filter((t) => t.nivel < nivel).sort((a, b) => b.nivel - a.nivel)[0];
+    if (elegido) return { tema: elegido, motivo: `Lo pidió: le cuesta ${d.label.charAt(0).toLowerCase() + d.label.slice(1)}.`, subirNivel: false, porPedido: true };
+  }
+  return null;
+}
+
+// Dificultades vigentes: la respuesta más reciente entre la que cargó el
+// profesor (usuario.dificultades) y la que dejó el alumno en su encuesta
+// post-clase (reserva.encuesta.cuesta).
+export function dificultadesActuales(usuario, historial) {
+  const fuentes = [];
+  if (usuario && usuario.dificultades && Array.isArray(usuario.dificultades.ids)) {
+    fuentes.push({ ids: usuario.dificultades.ids, comentario: usuario.dificultades.comentario || "", fecha: usuario.dificultades.fecha || "", fuente: "profesor" });
+  }
+  (historial || []).forEach((r) => {
+    if (r.encuesta && Array.isArray(r.encuesta.cuesta) && r.encuesta.cuesta.length) {
+      fuentes.push({ ids: r.encuesta.cuesta, comentario: r.encuesta.mejorar || "", fecha: r.fecha || "", fuente: "alumno" });
+    }
+  });
+  if (!fuentes.length) return null;
+  return fuentes.sort((a, b) => b.fecha.localeCompare(a.fecha))[0];
+}
+
+// ¿Toca preguntarle? La primera vez (nunca respondió) y después cada
+// PREGUNTAR_CADA clases dadas desde la última respuesta.
+export function tocaPreguntar(dificultades, historial) {
+  const dadas = (historial || []).filter((r) => r.registrada && r.asistio !== false);
+  if (!dificultades) return { toca: true, motivo: dadas.length ? "Todavía no le preguntaste qué le cuesta." : "Primera clase: preguntale qué le cuesta." };
+  const desde = dadas.filter((r) => (r.fecha || "") > dificultades.fecha).length;
+  if (desde >= PREGUNTAR_CADA) return { toca: true, motivo: `Hace ${desde} clases que no le preguntás: vale la pena volver a preguntarle.` };
+  return { toca: false, motivo: "" };
+}
+
+// Mensaje para preguntarle por WhatsApp. Responde con los números.
+export function mensajePreguntaDificultades(nombre, primeraVez) {
+  const primerNombre = (nombre || "").trim().split(/\s+/)[0] || "";
+  const opciones = DIFICULTADES.map((d, i) => `${i + 1}. ${d.label}`).join("\n");
+  const intro = primeraVez
+    ? `Hola ${primerNombre}! Para armarte las clases a tu medida, contame qué es lo que más te cuesta hoy en la cancha.`
+    : `Hola ${primerNombre}! Ya llevamos varias clases juntos y quiero ver cómo lo sentís vos. ¿Qué es lo que más te está costando ahora?`;
+  return `${intro}\n\nRespondeme con uno o dos números:\n${opciones}\n\nSi es otra cosa, escribímela tal cual.`;
+}
+
+// Convierte "2, 5" (respuesta por WhatsApp) en ids de dificultad.
+export function idsDesdeNumeros(texto) {
+  return Array.from(new Set((String(texto).match(/\d+/g) || [])
+    .map((n) => DIFICULTADES[Number(n) - 1]).filter(Boolean).map((d) => d.id)));
 }
 
 // Nota sugerida a partir de un canasto contado ("adentro de total").
