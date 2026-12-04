@@ -2072,3 +2072,28 @@ span.disp-toggle.on { background: var(--court); }
   .como-tabla td:last-child { font-size: 0.8rem; color: var(--ink-soft); margin-top: 4px; }
   .como-tabla td:last-child::before { content: "📍 "; }
 }
+
+/* ---- Plan de clase (planes-clase.js) ---- */
+.pc-sesion { margin-bottom: 12px; }
+.pc-eval { border-top: 1px dashed var(--border); margin-top: 10px; padding-top: 10px; }
+.pc-eval-alumno { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
+.pc-plan h4 { margin: 16px 0 6px; }
+.pc-bloques { padding-left: 18px; }
+.pc-bloques li { margin-bottom: 12px; }
+.pc-bloque-titulo { font-weight: 700; margin: 0 0 4px; }
+.pc-linea { margin: 2px 0; }
+.pc-medir { font-style: italic; }
+.pc-plan-grande { font-size: 1.25rem; line-height: 1.5; }
+.pc-plan-grande .detalle-table { font-size: 1.05rem; }
+.pc-sugerencia { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.pc-temas-estado { padding-left: 18px; }
+.pc-nivel { margin: 8px 0; }
+.btn-link { background: none; border: none; padding: 0; color: var(--court); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; text-align: left; }
+@media print {
+  body.imprimiendo-plan * { visibility: hidden; }
+  body.imprimiendo-plan #pc-visor-card, body.imprimiendo-plan #pc-visor-card * { visibility: visible; }
+  body.imprimiendo-plan #pc-visor-card { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: none; }
+  body.imprimiendo-plan .pc-no-print, body.imprimiendo-plan .pc-no-print * { visibility: hidden; height: 0; }
+}
+.pc-serie { padding-left: 18px; }
+.pc-mensaje textarea { font: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
