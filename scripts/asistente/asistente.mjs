@@ -60,7 +60,8 @@ async function cargarEstado({ fs, db, uid, nombre }) {
     profesor: { id: uid, nombre },
     alumnos: al.docs.filter((d) => !migrados.has(d.id)).map(limpiar),
     pistas: pi.docs.map(limpiar), paquetes: pa.docs.map(limpiar), reservas: re.docs.map(limpiar), grupos: gr.docs.map(limpiar),
-    interesados: await cargarInteresados(q)
+    interesados: await cargarInteresados(q),
+    turnos: (await q("turnos_grupales")).docs.map((d) => ({ id: d.id, nombre: d.data().nombre || "", tipo: d.data().tipo || "", fecha: d.data().fecha || "", cupoUsado: d.data().cupoUsado || 0 }))
   };
 }
 

@@ -366,6 +366,16 @@ const OPS = {
     return `BORRAR interesado ${i.nombre || "(sin nombre)"} ${i.id.slice(0, 6)} (${i.estado})${op.motivo ? " · " + op.motivo : ""}`;
   },
 
+  // Borra un turno grupal publicado en la web (turnos_grupales), por id. Ej.: fechas de la clínica gratuita.
+  "turno.borrar"(e, plan, op) {
+    const lista = e.turnos || [];
+    const t = lista.find((x) => x.id === op.turno?.id);
+    if (!t) throw new Error(`turno.borrar: indica el turno por id ({ "id": ... }); no existe ${op.turno?.id ?? "(sin id)"}.`);
+    accion(plan, { tipo: "borrar", col: "turnos_grupales", id: t.id, antes: { ...t } });
+    e.turnos = lista.filter((x) => x.id !== t.id);
+    return `BORRAR turno "${t.nombre || t.id.slice(0, 6)}"${t.fecha ? " del " + fechaCorta(t.fecha) : ""}${t.cupoUsado ? ` (${t.cupoUsado} cupos usados)` : ""}${op.motivo ? " · " + op.motivo : ""}`;
+  },
+
   "clase.cerrar"(e, plan, op) {
     const { alumno, reserva } = buscarReserva(e, op, { soloConfirmadas: true });
     const asistio = op.asistio !== false;
@@ -415,7 +425,7 @@ const OPS = {
 
 // Pestaña del panel a la que lleva el pendiente.
 function destinoDeOp(nombreOp) {
-  if (String(nombreOp).startsWith("interesado.")) return "captacion";
+  if (String(nombreOp).startsWith("interesado.") || String(nombreOp).startsWith("turno.")) return "captacion";
   return String(nombreOp).startsWith("alumno.") ? "alumnos" : "clases";
 }
 
