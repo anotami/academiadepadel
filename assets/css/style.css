@@ -2095,3 +2095,5 @@ span.disp-toggle.on { background: var(--court); }
   body.imprimiendo-plan #pc-visor-card { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; border: none; }
   body.imprimiendo-plan .pc-no-print, body.imprimiendo-plan .pc-no-print * { visibility: hidden; height: 0; }
 }
+.pc-serie { padding-left: 18px; }
+.pc-mensaje textarea { font: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }

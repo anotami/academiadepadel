@@ -16,3 +16,17 @@ const all = L.temasDelNivel(1).map((t,i)=>({fecha:"2026-11-"+(10+i),evaluacion:{
 const s3=L.sugerirSiguiente(1,all); assert(s3.subirNivel && s3.tema.id==="n2-desplazamientos"); console.log(s3.motivo);
 console.log(L.ultimasNotas(h2), L.notaPorConteo(8,10), L.notaPorConteo(7,10));
 console.log("OK");
+{
+  const hist = [
+    { id: "a", fecha: "2026-11-20", hora: "10:00", evaluacion: { temaId: "n1-drive", golpes: { Drive: { nota: 1, adentro: 6, total: 10 } } } },
+    { id: "b", fecha: "2026-11-27", hora: "10:00", evaluacion: { temaId: "n1-drive", golpes: { Drive: { nota: 2, adentro: 8, total: 10 }, "Empuñadura": { nota: 2 } }, nota: "llegar de costado" } }
+  ];
+  const ant = L.notasAnteriores(hist, hist[1]);
+  assert.equal(ant.Drive.adentro, 6);
+  const msg = L.mensajeFeedback({ nombre: "Lucía Pérez", tema: L.temaPorId("n1-drive"), evaluacion: hist[1].evaluacion, anteriores: ant, siguiente: L.sugerirSiguiente(1, hist) });
+  assert(msg.includes("8 de 10") && msg.includes("6 de 10") && msg.includes("Bien ahí"));
+  console.log(msg);
+  assert.equal(L.seriePorGolpe(hist).Drive.length, 2);
+  assert.equal(L.telefonoWhatsapp("987 654 321"), "51987654321");
+  console.log("OK2");
+}

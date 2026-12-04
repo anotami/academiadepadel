@@ -132,3 +132,81 @@ export function notaPorConteo(adentro, total) {
   if (!t || isNaN(a)) return null;
   return a / t >= 0.8 ? 2 : 1;
 }
+
+// ---------- Comparación con clases anteriores y mensaje de feedback ----------
+const claveOrden = (r) => (r.fecha || "") + (r.hora || "");
+
+// Última nota (> 0) de cada golpe en las clases ANTERIORES a la reserva dada.
+export function notasAnteriores(historial, reserva) {
+  const previas = (historial || []).filter((r) => r.id !== reserva.id && claveOrden(r) < claveOrden(reserva));
+  const res = {};
+  previas.filter((r) => r.evaluacion && r.evaluacion.golpes && r.asistio !== false)
+    .sort((a, b) => claveOrden(a).localeCompare(claveOrden(b)))
+    .forEach((r) => {
+      Object.entries(r.evaluacion.golpes).forEach(([g, v]) => {
+        if (Number(v && v.nota) > 0) res[g] = { ...v, fecha: r.fecha };
+      });
+    });
+  return res;
+}
+
+// Serie de notas por golpe, en orden de fecha: { Drive: [{fecha, nota, adentro, total}] }.
+export function seriePorGolpe(historial) {
+  const serie = {};
+  (historial || []).filter((r) => r.evaluacion && r.evaluacion.golpes && r.asistio !== false)
+    .sort((a, b) => claveOrden(a).localeCompare(claveOrden(b)))
+    .forEach((r) => {
+      Object.entries(r.evaluacion.golpes).forEach(([g, v]) => {
+        if (!(Number(v && v.nota) > 0)) return;
+        (serie[g] ||= []).push({ fecha: r.fecha, nota: Number(v.nota), adentro: v.adentro, total: v.total });
+      });
+    });
+  return serie;
+}
+
+const ESTADO_TXT = {
+  1: "todavía lo estamos armando, es normal",
+  2: "ya tenés control",
+  3: "ya la mandás adonde querés",
+  4: "le metés velocidad sin perder el control"
+};
+
+function lineaGolpe(golpe, actual, previo) {
+  const conteo = actual.total ? `${actual.adentro} de ${actual.total} adentro` : "";
+  let linea = `• ${golpe}: ${conteo ? conteo + ", " : ""}${ESTADO_TXT[actual.nota] || ""}.`;
+  if (previo) {
+    if (actual.total && previo.total) linea += ` La clase pasada fueron ${previo.adentro} de ${previo.total}.`;
+    if (actual.nota > previo.nota) linea += " ¡Bien ahí, mejoraste!";
+    else if (actual.nota < previo.nota) linea += " Hoy costó un poco más que la vez pasada, le seguimos dando.";
+    else if (!(actual.total && previo.total)) linea += " Igual que la vez pasada, sostenido.";
+  }
+  return linea;
+}
+
+// Mensaje de WhatsApp para después de la clase, con la evolución contra
+// las clases anteriores. evaluacion: { golpes, nota }.
+export function mensajeFeedback({ nombre, tema, evaluacion, anteriores, siguiente }) {
+  const primerNombre = (nombre || "").trim().split(/\s+/)[0] || "";
+  const golpes = Object.entries(evaluacion.golpes || {})
+    .filter(([, v]) => Number(v && v.nota) > 0)
+    .map(([g, v]) => lineaGolpe(g, { ...v, nota: Number(v.nota) }, anteriores && anteriores[g] ? { ...anteriores[g], nota: Number(anteriores[g].nota) } : null));
+  const partes = [`Hola ${primerNombre}! Te paso cómo te fue hoy.`];
+  if (tema) partes.push(`Trabajamos ${tema.titulo.charAt(0).toLowerCase() + tema.titulo.slice(1)}.`);
+  if (golpes.length) partes.push(golpes.join("\n"));
+  if (evaluacion.nota) partes.push(`Para la próxima, ojo con esto: ${evaluacion.nota}.`);
+  if (siguiente && siguiente.tema) {
+    const mismo = tema && siguiente.tema.id === tema.id;
+    partes.push(mismo
+      ? "La que viene seguimos con lo mismo hasta que salga solo."
+      : `La que viene vamos con ${siguiente.tema.titulo.charAt(0).toLowerCase() + siguiente.tema.titulo.slice(1)}.`);
+  }
+  partes.push("Dale, nos vemos en la cancha.");
+  return partes.join("\n\n");
+}
+
+// Teléfono para wa.me: solo dígitos; si son 9 dígitos de celular peruano, agrega 51.
+export function telefonoWhatsapp(telefono) {
+  const d = String(telefono || "").replace(/\D/g, "");
+  if (d.length === 9 && d.startsWith("9")) return "51" + d;
+  return d;
+}

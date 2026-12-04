@@ -7,17 +7,21 @@
 // Guarda en la reserva de cada alumno: plan {temaId, formatoId} y
 // evaluacion {temaId, formatoId, golpes:{Golpe:{nota, adentro, total}}, nota}.
 // En la ficha del alumno (usuarios): nivelPlan (1 a 4).
-// No toca asistencia ni feedback: eso sigue en Hoy → ③ Clases por cerrar.
+// Opcional: cerrar la clase con la evaluación (asistencia + feedback que ve el
+// alumno, con la misma lógica de paquetes de Hoy → ③) y armar el mensaje de
+// WhatsApp con la evolución contra las clases anteriores.
 import {
   auth, db, onAuthStateChanged,
   doc, getDoc, updateDoc, collection, query, where, orderBy, onSnapshot, getDocs, serverTimestamp
 } from "./firebase-app.js?v=18";
 import { escapeHtml } from "./utils.js?v=1";
-import { formatearFecha, hoyLima, sumarDiasFecha } from "./portal-common.js?v=32";
+import { formatearFecha, hoyLima, sumarDiasFecha, NIVELES } from "./portal-common.js?v=32";
+import { guardarAsistencia } from "./cierre-clase.js?v=1";
 import { NIVELES_PLAN, FORMATOS, ESCALA, DURACIONES, formatoPorCantidad } from "./planes-clase-data.js?v=2";
 import {
-  temaPorId, temasDelNivel, armarPlan, nivelPorN, ultimasNotas, estadoTemas, sugerirSiguiente, sugerirParaSesion, notaPorConteo
-} from "./planes-clase-logica.js?v=2";
+  temaPorId, temasDelNivel, armarPlan, nivelPorN, ultimasNotas, estadoTemas, sugerirSiguiente, sugerirParaSesion, notaPorConteo,
+  notasAnteriores, seriePorGolpe, mensajeFeedback, telefonoWhatsapp
+} from "./planes-clase-logica.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const panel = document.querySelector('[data-tabpanel="planes"]');
@@ -152,6 +156,7 @@ function tarjetaSesion(grupo, abiertas) {
         <button class="btn btn-primary btn-small" type="button" data-pc="ver">Ver plan</button>
         <button class="btn btn-outline btn-small" type="button" data-pc="guardar">Guardar plan en la clase</button>
         <button class="btn btn-outline btn-small" type="button" data-pc="evaluar">Evaluar rendimiento</button>
+        ${evaluadas ? `<button class="btn btn-outline btn-small" type="button" data-pc="mensajes">Mensaje de feedback</button>` : ""}
       </div>
       <p class="form-msg" data-pc="msg"></p>
       <div data-pc="eval" hidden></div>
@@ -174,6 +179,10 @@ function tarjetaSesion(grupo, abiertas) {
       msg.textContent = "No se pudo guardar: " + err.message;
       msg.className = "form-msg error";
     }
+  });
+
+  sel("mensajes")?.addEventListener("click", () => {
+    grupo.filter((r) => r.evaluacion).forEach((r) => mostrarMensaje(r, r.evaluacion));
   });
 
   const evalWrap = sel("eval");
@@ -221,8 +230,11 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, minutos, msg) {
             <input type="text" data-campo="nota-texto" value="${escapeHtml(ev?.nota || "")}" placeholder="Ej: llega de frente al revés, trabajar pasos de ajuste"></div>
         </div>`;
       }).join("")}
-      <button class="btn btn-primary btn-small" type="button" data-pc-guardar-eval style="margin-top:8px;">Guardar evaluación</button>
-      <p class="field-hint">Para cerrar la clase (asistencia y feedback que ve el alumno) seguí en Hoy → ③ Clases por cerrar.</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button class="btn btn-primary btn-small" type="button" data-pc-guardar-eval="cerrar">Guardar, cerrar la clase y armar mensajes</button>
+        <button class="btn btn-outline btn-small" type="button" data-pc-guardar-eval="solo">Solo guardar evaluación</button>
+      </div>
+      <p class="field-hint">«Cerrar la clase» hace lo mismo que Hoy → ③: marca asistencia (el que «no vino» queda como falta y se le devuelve la clase del paquete) y deja el feedback que el alumno ve en su panel, armado con esta evaluación.</p>
     </div>`;
 
   // El conteo completa la nota de control si todavía está en 0 o 1.
@@ -235,10 +247,16 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, minutos, msg) {
     fila.querySelectorAll('input[type="number"]').forEach((i) => i.addEventListener("input", recalcular));
   });
 
-  wrap.querySelector("[data-pc-guardar-eval]").addEventListener("click", async () => {
+  wrap.querySelectorAll("[data-pc-guardar-eval]").forEach((boton) => boton.addEventListener("click", async () => {
+    const cerrar = boton.dataset.pcGuardarEval === "cerrar";
     const tareas = [];
+    const mensajes = [];
     wrap.querySelectorAll(".pc-eval-alumno").forEach((bloque) => {
-      if (bloque.querySelector('[data-campo="falto"]').checked) return;
+      const r = grupo.find((x) => x.id === bloque.dataset.reserva);
+      if (bloque.querySelector('[data-campo="falto"]').checked) {
+        if (cerrar && !r.registrada) tareas.push(guardarAsistencia(r, false, feedbackVacio(tema)));
+        return;
+      }
       const golpes = {};
       bloque.querySelectorAll(".pc-eval-golpe").forEach((fila) => {
         const adentro = fila.querySelector('[data-campo="adentro"]').value;
@@ -250,22 +268,95 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, minutos, msg) {
       const notaTexto = bloque.querySelector('[data-campo="nota-texto"]').value.trim();
       // Sin ninguna nota ni comentario: ese alumno no se evaluó (no pisa nada).
       if (!notaTexto && Object.values(golpes).every((g) => !g.nota)) return;
-      const evaluacion = {
-        temaId, formatoId, golpes,
-        nota: notaTexto,
-        evaluadoEn: serverTimestamp()
-      };
-      tareas.push(updateDoc(doc(db, "reservas", bloque.dataset.reserva), { evaluacion, plan: { temaId, formatoId, minutos, asignadoEn: new Date().toISOString() } }));
+      const evaluacion = { temaId, formatoId, golpes, nota: notaTexto };
+      const plan = { temaId, formatoId, minutos, asignadoEn: new Date().toISOString() };
+      tareas.push((async () => {
+        await updateDoc(doc(db, "reservas", r.id), { evaluacion: { ...evaluacion, evaluadoEn: serverTimestamp() }, plan });
+        if (cerrar) {
+          const fb = feedbackDesdeEvaluacion(r, tema, evaluacion);
+          if (r.registrada) await updateDoc(doc(db, "reservas", r.id), { feedback: fb });
+          else await guardarAsistencia(r, true, fb);
+        }
+      })());
+      mensajes.push([r, evaluacion]);
     });
     try {
       await Promise.all(tareas);
-      msg.textContent = tareas.length ? `Evaluación guardada (${tareas.length} ${tareas.length === 1 ? "alumno" : "alumnos"}).` : "No había nadie para evaluar.";
+      mensajes.forEach(([r, ev]) => mostrarMensaje(r, ev));
+      msg.textContent = !tareas.length ? "No había nadie para evaluar."
+        : cerrar ? "Evaluación guardada y clase cerrada. Arriba quedaron los mensajes de feedback."
+        : "Evaluación guardada. Arriba quedaron los mensajes de feedback.";
       msg.className = "form-msg ok";
     } catch (err) {
       msg.textContent = "No se pudo guardar: " + err.message;
       msg.className = "form-msg error";
     }
+  }));
+}
+
+// ---------- Feedback: lo que ve el alumno y el mensaje de WhatsApp ----------
+const NIVEL_A_LEGADO = { 1: NIVELES[0], 2: NIVELES[1], 3: NIVELES[2], 4: NIVELES[2] };
+
+function historialConEvaluacion(r, evaluacion) {
+  return historialAlumno(r.alumnoId).filter((x) => x.id !== r.id).concat([{ ...r, evaluacion, asistio: true }]);
+}
+
+function feedbackDesdeEvaluacion(r, tema, evaluacion) {
+  const sig = sugerirSiguiente(nivelAlumno(r.alumnoId), historialConEvaluacion(r, evaluacion));
+  const trabajados = Object.entries(evaluacion.golpes).filter(([, v]) => v.nota > 0).map(([g]) => g);
+  const resumen = Object.entries(evaluacion.golpes).filter(([, v]) => v.nota > 0)
+    .map(([g, v]) => `${g}: ${ESCALA.find((e) => e.v === v.nota)?.nombre || ""}${v.total ? ` (${v.adentro}/${v.total})` : ""}`).join(" · ");
+  return {
+    nivelTrabajado: NIVEL_A_LEGADO[tema.nivel] || NIVELES[0],
+    comentario: [tema.titulo, resumen, evaluacion.nota].filter(Boolean).join(". "),
+    siguienteObjetivo: sig.tema.id === tema.id ? `Seguir con ${tema.titulo.toLowerCase()} hasta el 80%` : sig.tema.titulo,
+    temas: ["Entrada en calor", ...trabajados.filter((g) => g !== "Táctica"), ...(trabajados.includes("Táctica") ? ["Táctica"] : [])],
+    materialUrl: r.feedback?.materialUrl || ""
+  };
+}
+
+function feedbackVacio(tema) {
+  return { nivelTrabajado: NIVEL_A_LEGADO[tema?.nivel] || NIVELES[0], comentario: "", siguienteObjetivo: "", temas: [], materialUrl: "" };
+}
+
+function mostrarMensaje(r, evaluacion) {
+  const cont = $("pc-mensajes");
+  if (!cont) return;
+  const tema = temaPorId(evaluacion.temaId);
+  const historial = historialConEvaluacion(r, evaluacion);
+  const texto = mensajeFeedback({
+    nombre: nombreAlumno(r),
+    tema,
+    evaluacion,
+    anteriores: notasAnteriores(historial, r),
+    siguiente: sugerirSiguiente(nivelAlumno(r.alumnoId), historial)
   });
+  const tel = telefonoWhatsapp(r.alumnoTelefono || alumnosPorId[r.alumnoId]?.telefono || alumnosPorId[r.alumnoId]?.whatsapp);
+  cont.querySelector(`[data-msg-reserva="${r.id}"]`)?.remove();
+  const card = document.createElement("div");
+  card.className = "request-card pc-mensaje";
+  card.dataset.msgReserva = r.id;
+  card.innerHTML = `
+    <div class="request-info" style="flex:1 1 100%;">
+      <p class="request-title">💬 Feedback para ${escapeHtml(nombreAlumno(r))} — ${formatearFecha(r.fecha)}</p>
+      <textarea rows="9" style="width:100%;" data-texto>${escapeHtml(texto)}</textarea>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+        ${tel ? `<a class="btn btn-whatsapp btn-small" target="_blank" rel="noopener" data-wa>Enviar por WhatsApp</a>` : `<span class="field-hint">Sin teléfono cargado: copialo y mandalo a mano.</span>`}
+        <button class="btn btn-outline btn-small" type="button" data-copiar>Copiar</button>
+        <button class="btn btn-outline btn-small" type="button" data-ocultar>Ocultar</button>
+      </div>
+    </div>`;
+  const area = card.querySelector("[data-texto]");
+  const wa = card.querySelector("[data-wa]");
+  const actualizarLink = () => { if (wa) wa.href = `https://wa.me/${tel}?text=${encodeURIComponent(area.value)}`; };
+  area.addEventListener("input", actualizarLink);
+  actualizarLink();
+  card.querySelector("[data-copiar]").addEventListener("click", async (e) => {
+    try { await navigator.clipboard.writeText(area.value); e.target.textContent = "Copiado ✓"; } catch { area.select(); }
+  });
+  card.querySelector("[data-ocultar]").addEventListener("click", () => card.remove());
+  cont.prepend(card);
+  cont.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // ---------- 2) Visor del plan ----------
@@ -370,6 +461,13 @@ function pintarEvolucion() {
         const flecha = n.anterior === null ? "" : n.nota > n.anterior ? " ↑" : n.nota < n.anterior ? " ↓" : " =";
         return `<tr><td>${escapeHtml(g)}</td><td>${n.nota} · ${escapeHtml(nombreNota(n.nota))}${flecha}</td><td>${n.anterior === null ? "—" : n.anterior}</td><td>${formatearFecha(n.fecha)}</td></tr>`;
       }).join("")}</tbody></table>` : `<p class="empty-state">Todavía no tiene clases evaluadas.</p>`}
+    <h4>Cómo viene cada golpe (clase a clase)</h4>
+    ${(() => {
+      const serie = seriePorGolpe(historial);
+      const filas = Object.entries(serie).sort((a, b) => a[0].localeCompare(b[0], "es"));
+      if (!filas.length) return `<p class="empty-state">Todavía no hay evolución para mostrar.</p>`;
+      return `<ul class="pc-serie">${filas.map(([g, pts]) => `<li><strong>${escapeHtml(g)}:</strong> ${pts.map((p) => `${p.nota}${p.total ? ` (${p.adentro}/${p.total})` : ""} <span class="field-hint">${formatearFecha(p.fecha)}</span>`).join(" → ")}</li>`).join("")}</ul>`;
+    })()}
     <h4>Clases con plan</h4>
     ${evaluadas.length ? `<ul>${evaluadas.map((r) => {
       const t = temaPorId(r.evaluacion.temaId);
