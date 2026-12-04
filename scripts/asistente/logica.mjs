@@ -6,6 +6,8 @@ import {
   esPistaBeelup, esProgramaRegular, normalizarTelefonoPeru
 } from "../../assets/js/portal-common.js";
 
+import { revisarAgenda, describirSesion, describirMisma, CUPO_GRUPO } from "../../assets/js/agenda-calculo.js";
+
 export const SERVER_TS = "__SERVER_TIMESTAMP__";
 
 const NIVELES_ALUMNO = ["Inicial", "Inicial-Intermedio", "Intermedio"];
@@ -189,6 +191,20 @@ const OPS = {
     const costoPorAlumno = total === null ? null : total / alumnos.length;
     const monto = op.monto === undefined ? PRECIOS_CLASE_SUELTA[modalidad] : Number(op.monto);
     if (!(monto >= 0)) throw new Error("monto inválido.");
+    // Control de agenda: no puedes dar dos clases a la vez (en ninguna pista). Sumar
+    // alumnos a una clase que ya existe se permite, pero se avisa.
+    const agenda = revisarAgenda(e.reservas, { fecha: op.fecha, hora: op.hora, duracionMin, pistaId: pista.id });
+    if (agenda.choques.length) {
+      const txt = agenda.choques.map(describirSesion).join(" | ");
+      if (op.permitirCruce !== true) throw new Error(`CHOQUE DE HORARIO: el ${fechaCorta(op.fecha)} ya tienes ${txt}. No puedes dar dos clases a la vez. Si igual quieres crearla, agrega "permitirCruce": true.`);
+      avisos.push(`CHOQUE DE HORARIO con ${txt}`);
+    }
+    let notaSuma = "";
+    if (agenda.misma.length) {
+      const total = agenda.misma.length + alumnos.length;
+      notaSuma = `ℹ se suma a la clase que ya existe ${describirMisma(agenda.misma)}: queda de ${total} alumnos`;
+      if (total > CUPO_GRUPO) avisos.push(`la clase queda de ${total} alumnos, más de ${CUPO_GRUPO}`);
+    }
     const lineas = [];
     for (const alumno of alumnos) {
       const dup = e.reservas.find((r) => r.alumnoId === alumno.id && r.pistaId === pista.id && r.fecha === op.fecha && r.hora === op.hora && r.estado !== "cancelada" && r.estado !== "rechazada");
@@ -222,6 +238,7 @@ const OPS = {
       if (costoPorAlumno !== null) accion(plan, { tipo: "crear", col: "costos_reservas", id, datos: { costoCanchaPagado: costoPorAlumno, profesorId: e.profesor.id } });
       lineas.push(`${alumno.nombre} (${cobro})`);
     }
+    if (notaSuma) lineas.unshift(notaSuma);
     return `CREAR clase ${op.tipoClase} · ${fechaCorta(op.fecha)} ${op.hora} · ${pistaNombre} · ${modalidad}${costoPorAlumno === null ? "" : " · cancha " + soles(costoPorAlumno) + " c/u"}\n      ${lineas.join("\n      ")}${avisos.length ? "\n      ⚠ " + avisos.join("; ") : ""}`;
   },
 
@@ -255,6 +272,15 @@ const OPS = {
     if ((cambios.fecha || cambios.hora) && (cambios.fecha ?? reserva.fecha) + (cambios.hora ?? reserva.hora) !== reserva.fecha + reserva.hora) {
       const choque = e.reservas.find((r) => r.id !== reserva.id && r.alumnoId === alumno.id && r.pistaId === reserva.pistaId && r.fecha === (cambios.fecha ?? reserva.fecha) && r.hora === (cambios.hora ?? reserva.hora) && r.estado !== "cancelada" && r.estado !== "rechazada");
       if (choque) throw new Error(`${alumno.nombre} ya tiene una clase en esa fecha y hora.`);
+      // No puedes dar dos clases a la vez: se ignoran los compañeros de su clase actual
+      // (en un lote que mueve la clase entera, se mueven todos).
+      const companeros = e.reservas.filter((r) => r.pistaId === reserva.pistaId && r.fecha === reserva.fecha && r.hora === reserva.hora).map((r) => r.id);
+      const ag = revisarAgenda(e.reservas, { fecha: cambios.fecha ?? reserva.fecha, hora: cambios.hora ?? reserva.hora, duracionMin: cambios.duracionMin ?? reserva.duracionMin ?? 60, pistaId: reserva.pistaId, ignorar: companeros });
+      if (ag.choques.length) {
+        const txt = ag.choques.map(describirSesion).join(" | ");
+        if (op.permitirCruce !== true) throw new Error(`CHOQUE DE HORARIO: en el horario nuevo ya tienes ${txt}. Si igual quieres moverla, agrega "permitirCruce": true.`);
+        avisos.push(`CHOQUE DE HORARIO con ${txt}`);
+      }
       if (reserva.videoUrl) avisos.push("tiene video de Beelup de la hora original");
       if (reserva.grupoId) avisos.push("viene de un Grupo fijo: puede volver a generarse en su fecha original");
     }

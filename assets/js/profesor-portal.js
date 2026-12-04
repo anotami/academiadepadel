@@ -19,6 +19,7 @@ import { iniciarLibretaTienda } from "./libreta-tienda.js?v=2";
 import { iniciarTiendaInterno } from "./tienda-interno.js?v=1";
 import { numeroParaSesion, formatoCodigo, ordenarNumeracion } from "./numeracion-clases.js?v=3";
 import { iniciarControlClases } from "./control-clases.js?v=2";
+import { revisarAgenda, describirSesion, describirMisma, rentabilidadGrupo, CUPO_GRUPO } from "./agenda-calculo.js?v=1";
 import { REFERIDOS, REGEX_CODIGO, generarCodigo, linkInvitacion, mensajeInvitacion } from "./referidos-config.js?v=1";
 
 let currentUid = null;
@@ -250,6 +251,27 @@ document.getElementById("form-clase-dictada").addEventListener("submit", async (
       msg.textContent = `${repetidos.map((a) => a.nombre).join(", ")} ya ${repetidos.length === 1 ? "tiene" : "tienen"} esa clase cargada en esa pista, fecha y hora. Editala en "2 Mis clases" → "④ Historial de clases" en vez de crearla otra vez.`;
       msg.className = "form-msg error";
       return;
+    }
+
+    // Control de agenda: avisar si se suma a una clase que ya existe, y alertar si se
+    // pisa con otra clase tuya (en cualquier pista).
+    const delDia = await getDocs(query(
+      collection(db, "reservas"),
+      where("profesorId", "==", currentUid), where("fecha", "==", fecha), where("estado", "==", "confirmada")
+    ));
+    const agenda = revisarAgenda(delDia.docs.map((d) => ({ id: d.id, ...d.data() })), { fecha, hora, duracionMin, pistaId });
+    if (agenda.choques.length && !confirm(`⚠ CHOQUE DE HORARIO\n\nEl ${formatearFecha(fecha)} ya tienes:\n${agenda.choques.map((x) => "• " + describirSesion(x)).join("\n")}\n\nNo puedes dictar dos clases a la vez. ¿Crear esta clase igual?`)) {
+      msg.textContent = "No se creó: el horario se pisa con otra clase tuya. Elige otra hora o mueve la otra clase.";
+      msg.className = "form-msg error";
+      return;
+    }
+    if (agenda.misma.length) {
+      const total = agenda.misma.length + alumnosSeleccionados.length;
+      if (!confirm(`Ya hay una clase en esa pista, fecha y hora: ${describirMisma(agenda.misma)}.\n\n${alumnosSeleccionados.map((a) => a.nombre).join(", ")} se suma(n) a esa clase, que quedará de ${total} alumnos${total > CUPO_GRUPO ? ` (⚠ más de ${CUPO_GRUPO})` : ""}.\n\n¿Continuar?`)) {
+        msg.textContent = "No se creó la clase.";
+        msg.className = "form-msg";
+        return;
+      }
     }
 
     const numeroClase = await numeroParaSesion({ profesorId: currentUid, pistaId, fecha, hora });
@@ -915,24 +937,24 @@ function badgesDisponibilidad(r) {
 // Compara intervalos reales (ej. 17:00 de 60 min y 17:30 se pisan), no solo la misma hora de inicio.
 // `ignorar` = ids de las reservas que se están moviendo (no cuentan como choque consigo mismas).
 function aMinutosHora(hhmm) { const [h, m] = String(hhmm || "0:0").split(":").map(Number); return h * 60 + (m || 0); }
+// Un profesor no puede estar en dos clases a la vez, aunque sean en pistas distintas: mira
+// TODAS tus clases confirmadas de ese día. Devuelve la descripción de la clase con la que
+// se pisa (texto), o null si el horario está libre.
 async function claseQueSePisa(pistaId, fecha, hora, duracionMin, ignorar = []) {
   const snap = await getDocs(query(
     collection(db, "reservas"),
-    where("pistaId", "==", pistaId), where("fecha", "==", fecha), where("estado", "==", "confirmada")
+    where("profesorId", "==", currentUid), where("fecha", "==", fecha), where("estado", "==", "confirmada")
   ));
-  const ini = aMinutosHora(hora), fin = ini + (Number(duracionMin) || 60);
-  return snap.docs.find((d) => {
-    if (ignorar.includes(d.id)) return false;
-    const o = d.data();
-    const oIni = aMinutosHora(o.hora), oFin = oIni + (Number(o.duracionMin) || 60);
-    return ini < oFin && oIni < fin;
-  }) || null;
+  const { misma, choques } = revisarAgenda(snap.docs.map((d) => ({ id: d.id, ...d.data() })), { fecha, hora, duracionMin, pistaId, ignorar });
+  if (choques.length) return describirSesion(choques[0]);
+  if (misma.length) return describirMisma(misma);
+  return null;
 }
 
 async function confirmar(reservaId, reserva) {
   const choque = await claseQueSePisa(reserva.pistaId, reserva.fecha, reserva.hora, reserva.duracionMin ?? 60, [reservaId]);
   if (choque) {
-    alert("Esa pista ya tiene otra clase confirmada que se pisa con ese horario (" + choque.data().hora + " hrs). Rechaza esta o coordina otro horario con el alumno.");
+    alert("Ese horario se pisa con otra clase tuya: " + choque + ". Rechaza esta o coordina otro horario con el alumno.");
     return;
   }
   const cambiosConfirmar = { estado: "confirmada", duracionMin: reserva.duracionMin ?? 60 };
@@ -1173,7 +1195,7 @@ function construirTarjetaFutura(r) {
     const hora = form.querySelector('[data-campo="hora"]').value;
     const choque = await claseQueSePisa(r.pistaId, fecha, hora, r.duracionMin ?? 60, [r.id]);
     if (choque) {
-      msg.textContent = `Esa pista ya tiene otra clase confirmada que se pisa con ese horario (${choque.data().hora} hrs).`;
+      msg.textContent = `Ese horario se pisa con otra clase tuya: ${choque}.`;
       msg.className = "form-msg error";
       return;
     }
@@ -1244,7 +1266,7 @@ function construirTarjetaFuturaGrupal(grupo) {
     const ids = grupo.map((r) => r.id);
     const choque = await claseQueSePisa(base.pistaId, fecha, hora, base.duracionMin ?? 60, ids);
     if (choque) {
-      msg.textContent = `Esa pista ya tiene otra clase confirmada que se pisa con ese horario (${choque.data().hora} hrs).`;
+      msg.textContent = `Ese horario se pisa con otra clase tuya: ${choque}.`;
       msg.className = "form-msg error";
       return;
     }
@@ -1702,6 +1724,16 @@ function construirFormAgregarAlumno(base) {
     const montoCobrado = Number(form.querySelector('[data-campo="monto"]').value) || 0;
     if (!alumno) { msg.textContent = "Elegí un alumno."; msg.className = "form-msg error"; return; }
     try {
+      // Avisa antes de sumar: quién está en la clase y de cuántos queda.
+      const delDia = await getDocs(query(
+        collection(db, "reservas"),
+        where("profesorId", "==", currentUid), where("fecha", "==", base.fecha), where("estado", "==", "confirmada")
+      ));
+      const { misma } = revisarAgenda(delDia.docs.map((d) => ({ id: d.id, ...d.data() })), { fecha: base.fecha, hora: base.hora, duracionMin: base.duracionMin ?? 60, pistaId: base.pistaId });
+      if (misma.some((r) => r.alumnoId === alumno.id)) { msg.textContent = `${alumno.nombre} ya está en esta clase.`; msg.className = "form-msg error"; return; }
+      const total = misma.length + 1;
+      const clase = misma.length ? describirMisma(misma) : `la clase del ${formatearFecha(base.fecha)} a las ${base.hora}`;
+      if (!confirm(`Vas a sumar a ${alumno.nombre} a ${clase}.\nLa clase quedará de ${total} alumno${total === 1 ? "" : "s"}${total > CUPO_GRUPO ? ` (⚠ más de ${CUPO_GRUPO})` : ""}.\n\n¿Continuar?`)) return;
       const numeroClase = Number.isInteger(base.claseNum)
         ? { claseNum: base.claseNum, claseCodigo: base.claseCodigo || formatoCodigo(base.claseNum) }
         : await numeroParaSesion({ profesorId: currentUid, pistaId: base.pistaId, fecha: base.fecha, hora: base.hora });
@@ -2360,6 +2392,7 @@ function cargarGrupos() {
     gruposCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
       .sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es"));
     renderGrupos();
+    renderGruposConCupo();
     // "Tus alumnos" se carga una sola vez al entrar al panel -- si creas
     // un grupo nuevo sin recargar la página, su select "Grupo" se queda
     // con la lista vieja. Lo refresca cada vez que cambian los grupos.
@@ -2963,6 +2996,7 @@ function cargarPaquetes() {
   onSnapshot(collection(db, "paquetes"), (snap) => {
     paquetesCache = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
     renderPaquetesPorAlumnoClaseDictada();
+    renderGruposConCupo();
     recalcularGuia();
     if (snap.empty) {
       wrap.innerHTML = '<p class="empty-state">Todavía no activaste ningún paquete.</p>';
@@ -3856,6 +3890,7 @@ function cargarInteresadosGrupo() {
     renderTurnos();
     renderInteresados();
     renderSugerenciasGrupo();
+    renderGruposConCupo();
     renderEstadisticas();
   }, (err) => mostrarErrorConsulta(document.getElementById("lista-interesados"), err));
 }
@@ -3944,6 +3979,76 @@ function renderSugerenciasGrupo() {
     lista.appendChild(card);
   });
   activarPausaEnvioMasivo(lista);
+}
+
+// ---- Grupos fijos con cupo libre: a qué interesados ofrecérselos ----
+// Solo se listan los grupos donde sumar a una persona más deja la clase en positivo
+// (cubre pista + tu hora), calculado en el peor caso: alumno nuevo con paquete de
+// 8 clases a precio de la página y 10% de descuento de referido.
+const PRECIO_CLASE_NUEVO_PEOR_CASO = 54; // S/ 480 / 8 clases, menos 10%
+
+function valorClaseDeAlumno(alumnoId, g) {
+  // Su paquete más reciente marca lo que paga por clase (las clases de un grupo fijo se
+  // descuentan al agendarse, así que el paquete puede figurar "lleno" aunque siga vigente).
+  const p = paquetesCache
+    .filter((x) => x.alumnoId === alumnoId && x.clasesTotales && x.monto)
+    .sort((a, b) => (b.creadoEn?.seconds || 0) - (a.creadoEn?.seconds || 0))[0];
+  if (p) return p.monto / p.clasesTotales;
+  return typeof g.montoCobrado === "number" && g.montoCobrado > 0 ? g.montoCobrado : PRECIO_CLASE_NUEVO_PEOR_CASO;
+}
+
+function renderGruposConCupo() {
+  const wrap = document.getElementById("grupos-con-cupo");
+  if (!wrap) return;
+  const abiertos = gruposCache.filter((g) => g.activo !== false && (g.miembroIds || []).length < (g.cupoMaximo || CUPO_GRUPO));
+  if (!abiertos.length) { wrap.innerHTML = ""; return; }
+  const costoProfesor = currentPerfil?.costoHora || 0;
+  const interesados = interesadosGrupoCache.filter((i) => i.estado !== "descartado" && !i.alumnoId && (i.disponibilidad || []).length);
+  const soles = (v) => `${v < 0 ? "−" : "+"}S/ ${Math.abs(Math.round(v))}`;
+  const filas = abiertos.map((g) => {
+    const pista = pistasCache.find((p) => p.id === g.pistaId);
+    const dias = diasDeGrupo(g);
+    const fecha = dias.length ? proximaFechaDia(dias[0]) : null;
+    const horas = (Number(g.duracionMin) || 60) / 60;
+    const costoHora = (pista ? costoHoraDeCancha(pista, fecha, g.hora) : 0) + costoProfesor;
+    const r = rentabilidadGrupo({ costoHora, horas, ingresosMiembros: (g.miembroIds || []).map((id) => valorClaseDeAlumno(id, g)), precioNuevo: PRECIO_CLASE_NUEVO_PEOR_CASO });
+    const franja = horaAFranja(g.hora);
+    const calzan = interesados.filter((i) => dias.some((d) => estaDisponible(i.disponibilidad, d, franja)));
+    return { g, dias, pista, r, calzan, miembros: (g.miembroIds || []).length, cupos: (g.cupoMaximo || CUPO_GRUPO) - (g.miembroIds || []).length };
+  });
+  const convienen = filas.filter((f) => f.pista && f.r.conviene);
+  const ocultos = filas.length - convienen.length;
+  if (!convienen.length) {
+    wrap.innerHTML = `<p class="court-meta" style="margin-bottom:12px;">Grupos con cupo: ${filas.length}, pero ninguno te conviene ofrecer — aun sumando a una persona, no cubren pista + tu hora.</p>`;
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="callout" style="margin-bottom:18px;">
+      <span class="callout-icon" aria-hidden="true">🎾</span>
+      <div style="flex:1;">
+        <p><strong>Grupos con cupo para sumar interesados</strong> — solo los que te convienen: con una persona más, la clase cubre pista + tu hora (peor caso: paquete de 8 con 10% de referido, S/ ${PRECIO_CLASE_NUEVO_PEOR_CASO} por clase).</p>
+        <div data-lista-cupos></div>
+        ${ocultos ? `<p class="court-meta" style="margin-top:8px;">${ocultos} grupo(s) con cupo no se muestran: aun sumando a alguien no cubren pista + tu hora.</p>` : ""}
+      </div>
+    </div>`;
+  const lista = wrap.querySelector("[data-lista-cupos]");
+  convienen.forEach(({ g, dias, pista, r, calzan, miembros, cupos }) => {
+    const pistaNombre = (pista.nombre || g.pistaNombre || "").split(" —")[0];
+    const chips = calzan.map((i) => {
+      const tel = soloDigitos(i.whatsapp);
+      const texto = `Hola ${i.nombre}! Tengo un grupo de pádel los ${textoDias(dias).toLowerCase()} a las ${g.hora} en ${pistaNombre} y le ${cupos === 1 ? "queda 1 cupo" : `quedan ${cupos} cupos`}. Calza con tu disponibilidad, ¿te sumas?`;
+      return tel
+        ? `<a class="badge badge-confirmada" target="_blank" rel="noopener" style="text-decoration:none;" href="https://wa.me/${tel}?text=${encodeURIComponent(texto)}">${escapeHtml(i.nombre)}</a>`
+        : `<span class="badge badge-confirmada">${escapeHtml(i.nombre)}</span>`;
+    }).join(" ");
+    const card = document.createElement("div");
+    card.style.cssText = "margin-top:10px; padding-top:10px; border-top:1px solid var(--border);";
+    card.innerHTML = `
+      <p><strong>${escapeHtml(g.nombre || "Grupo")}</strong> · ${escapeHtml(textoDias(dias))} ${escapeHtml(g.hora || "")} · ${escapeHtml(pistaNombre)} — ${miembros} alumno${miembros === 1 ? "" : "s"}, ${cupos} cupo${cupos === 1 ? "" : "s"} libre${cupos === 1 ? "" : "s"}</p>
+      <p class="court-meta" style="margin:4px 0;">Hoy deja ${soles(r.margen)} por clase sobre pista + tu hora; con 1 alumno más, ${soles(r.margenCon1)}.</p>
+      ${chips ? `<p class="court-meta" style="margin:4px 0 2px;">Interesados que calzan (toca el nombre para abrir WhatsApp):</p><p style="margin:0 0 6px;">${chips}</p>` : `<p class="court-meta" style="margin:4px 0;">Ningún interesado activo marcó ese horario todavía.</p>`}`;
+    lista.appendChild(card);
+  });
 }
 
 function renderInteresados() {

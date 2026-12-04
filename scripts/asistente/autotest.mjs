@@ -194,5 +194,23 @@ ok(p.errores.length === 1, "interesado.borrar exige id");
   ok(!q.errores.length && acc(q, "costos_pistas", "crear").length === 1, "pista.costo crea el costo si no existía", q.errores.join());
 }
 
+// control de agenda
+{
+  const conClase = () => { const e = base(); e.reservas.push({ id: "rx1", alumnoId: "a3", alumnoNombre: "Bryan Yataco", pistaId: "p1", pistaNombre: "Club Pádel Lima (La Once) — Surquillo", fecha: "2026-12-20", hora: "08:00", duracionMin: 60, estado: "confirmada", claseCodigo: "C-0099" }); return e; };
+  const op1 = { op: "clase.crear", tipoClase: "Clase grupal", fecha: "2026-12-20", paquete: "ninguno", monto: 75 };
+  let q = plan([{ ...op1, alumnos: ["Karla", "Nicolás"], pista: "X3", hora: "08:00" }], conClase());
+  ok(q.errores.length === 1 && /CHOQUE DE HORARIO/.test(q.errores[0]) && /C-0099/.test(q.errores[0]), "agenda: otra pista a la misma hora es choque", q.errores.join());
+  q = plan([{ ...op1, alumnos: ["Karla", "Nicolás"], pista: "X3", hora: "08:30" }], conClase());
+  ok(q.errores.length === 1 && /CHOQUE/.test(q.errores[0]), "agenda: se pisa aunque empiece 30 min después", q.errores.join());
+  q = plan([{ ...op1, alumnos: ["Karla", "Nicolás"], pista: "X3", hora: "09:00" }], conClase());
+  ok(!q.errores.length, "agenda: justo a continuación no es choque", q.errores.join());
+  q = plan([{ ...op1, alumnos: ["Karla", "Nicolás"], pista: "X3", hora: "08:00", permitirCruce: true }], conClase());
+  ok(!q.errores.length && /CHOQUE/.test(q.lineas[0]), "agenda: permitirCruce crea con aviso", q.errores.join());
+  q = plan([{ ...op1, alumnos: ["Karla"], pista: "La Once", hora: "08:00" }], conClase());
+  ok(!q.errores.length && /se suma a la clase que ya existe/.test(q.lineas[0]) && /queda de 2/.test(q.lineas[0]), "agenda: sumar a una clase existente avisa", q.errores.join() + q.lineas.join());
+  q = plan([{ ...op1, alumnos: ["Karla", "Nicolás", "José Alfonso", "José Luis"], pista: "La Once", hora: "08:00" }], conClase());
+  ok(!q.errores.length && /más de 4/.test(q.lineas[0]), "agenda: más de 4 alumnos avisa", q.errores.join() + q.lineas.join());
+}
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);
