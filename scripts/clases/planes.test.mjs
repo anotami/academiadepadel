@@ -4,9 +4,9 @@ import assert from "node:assert";
 const ids = new Set();
 for (const t of TEMAS) { assert(!ids.has(t.id), "dup "+t.id); ids.add(t.id);
   for (const k of ["progresion","canasto","correcciones","situacion","fisico","tactica","competencia","claves","golpes","objetivo"]) assert(t[k] && t[k].length, t.id+" falta "+k);
-  for (const f of FORMATOS) { const p = L.armarPlan(t.id, f.id); assert(p && p.minutos === f.minutos, t.id+f.id+" min "+p?.minutos); p.bloques.forEach(b=>assert(b.lineas.length && b.lineas.every(Boolean), t.id+f.id+b.titulo)); } }
+  for (const f of FORMATOS) for (const m of [60,90]) { const p = L.armarPlan(t.id, f.id, m); assert(p && p.minutos === m, t.id+f.id+m+" min "+p?.minutos); p.bloques.forEach(b=>assert(b.lineas.length && b.lineas.every(Boolean), t.id+f.id+b.titulo)); } }
 console.log("temas", TEMAS.length, [1,2,3,4].map(n=>L.temasDelNivel(n).length));
-assert(L.armarPlan(null,"jornada").minutos===90);
+assert(L.armarPlan(null,"jornada").minutos===60 && L.armarPlan(null,"jornada",90).minutos===90);
 assert.equal(L.sugerirSiguiente(1, []).tema.id, "n1-drive");
 const h = [{fecha:"2026-12-01",hora:"10:00",evaluacion:{temaId:"n1-drive",golpes:{Empuñadura:{nota:3},Drive:{nota:3}}}}];
 assert.equal(L.sugerirSiguiente(1,h).tema.id,"n1-reves");

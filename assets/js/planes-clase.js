@@ -14,10 +14,10 @@ import {
 } from "./firebase-app.js?v=18";
 import { escapeHtml } from "./utils.js?v=1";
 import { formatearFecha, hoyLima, sumarDiasFecha } from "./portal-common.js?v=32";
-import { NIVELES_PLAN, FORMATOS, ESCALA, formatoPorCantidad } from "./planes-clase-data.js?v=1";
+import { NIVELES_PLAN, FORMATOS, ESCALA, DURACIONES, formatoPorCantidad } from "./planes-clase-data.js?v=2";
 import {
   temaPorId, temasDelNivel, armarPlan, nivelPorN, ultimasNotas, estadoTemas, sugerirSiguiente, sugerirParaSesion, notaPorConteo
-} from "./planes-clase-logica.js?v=1";
+} from "./planes-clase-logica.js?v=2";
 
 const $ = (id) => document.getElementById(id);
 const panel = document.querySelector('[data-tabpanel="planes"]');
@@ -95,6 +95,10 @@ function opcionesFormatos(seleccionado) {
 function opcionesEscala(seleccionado) {
   return ESCALA.map((e) => `<option value="${e.v}" ${Number(seleccionado) === e.v ? "selected" : ""}>${e.v} · ${escapeHtml(e.nombre)}</option>`).join("");
 }
+function opcionesDuracion(sel) {
+  return DURACIONES.map((m) => `<option value="${m}" ${Number(sel) === m ? "selected" : ""}>${m} min${m === 60 ? "" : " (opcional)"}</option>`).join("");
+}
+const duracionValida = (m) => (DURACIONES.includes(Number(m)) ? Number(m) : 60);
 const nombreNota = (v) => (ESCALA.find((e) => e.v === Number(v)) || ESCALA[0]).corto;
 
 // ---------- 1) Clases de hoy y próximas ----------
@@ -124,6 +128,7 @@ function tarjetaSesion(grupo, abiertas) {
   const sugerencia = sugerirParaSesion(grupo.map((r) => ({ nivel: nivelAlumno(r.alumnoId), historial: historialAlumno(r.alumnoId) })));
   const temaSel = conPlan ? conPlan.plan.temaId : sugerencia?.tema?.id;
   const formatoSel = conPlan ? conPlan.plan.formatoId : formatoPorCantidad(grupo.length, base.tipoClase || "");
+  const minutosSel = duracionValida(conPlan?.plan?.minutos ?? base.duracionMin ?? 60);
   const pasada = base.fecha < hoyLima();
   const evaluadas = grupo.filter((r) => r.evaluacion).length;
 
@@ -141,6 +146,7 @@ function tarjetaSesion(grupo, abiertas) {
       <div class="form-grid">
         <div class="field"><label>Tema</label><select data-pc="tema">${opcionesTemas(temaSel)}</select></div>
         <div class="field"><label>Formato</label><select data-pc="formato">${opcionesFormatos(formatoSel)}</select></div>
+        <div class="field"><label>Duración</label><select data-pc="minutos">${opcionesDuracion(minutosSel)}</select></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
         <button class="btn btn-primary btn-small" type="button" data-pc="ver">Ver plan</button>
@@ -155,11 +161,11 @@ function tarjetaSesion(grupo, abiertas) {
   const msg = sel("msg");
 
   sel("ver").addEventListener("click", () => {
-    abrirEnVisor(sel("tema").value, sel("formato").value);
+    abrirEnVisor(sel("tema").value, sel("formato").value, sel("minutos").value);
   });
 
   sel("guardar").addEventListener("click", async () => {
-    const plan = { temaId: sel("tema").value, formatoId: sel("formato").value, asignadoEn: new Date().toISOString() };
+    const plan = { temaId: sel("tema").value, formatoId: sel("formato").value, minutos: Number(sel("minutos").value), asignadoEn: new Date().toISOString() };
     try {
       await Promise.all(grupo.map((r) => updateDoc(doc(db, "reservas", r.id), { plan })));
       msg.textContent = "Plan guardado en la clase.";
@@ -174,7 +180,7 @@ function tarjetaSesion(grupo, abiertas) {
   const abrirEval = () => {
     card.dataset.evalAbierta = "1";
     evalWrap.hidden = false;
-    pintarFormEvaluacion(evalWrap, grupo, sel("tema").value, sel("formato").value, msg);
+    pintarFormEvaluacion(evalWrap, grupo, sel("tema").value, sel("formato").value, Number(sel("minutos").value), msg);
   };
   sel("evaluar").addEventListener("click", () => {
     if (!evalWrap.hidden) { evalWrap.hidden = true; delete card.dataset.evalAbierta; return; }
@@ -185,7 +191,7 @@ function tarjetaSesion(grupo, abiertas) {
   return card;
 }
 
-function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, msg) {
+function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, minutos, msg) {
   const tema = temaPorId(temaId);
   if (!tema) { wrap.innerHTML = ""; return; }
   wrap.innerHTML = `
@@ -249,7 +255,7 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, msg) {
         nota: notaTexto,
         evaluadoEn: serverTimestamp()
       };
-      tareas.push(updateDoc(doc(db, "reservas", bloque.dataset.reserva), { evaluacion, plan: { temaId, formatoId, asignadoEn: new Date().toISOString() } }));
+      tareas.push(updateDoc(doc(db, "reservas", bloque.dataset.reserva), { evaluacion, plan: { temaId, formatoId, minutos, asignadoEn: new Date().toISOString() } }));
     });
     try {
       await Promise.all(tareas);
@@ -266,6 +272,8 @@ function pintarFormEvaluacion(wrap, grupo, temaId, formatoId, msg) {
 function pintarSelectoresVisor() {
   $("pc-v-tema").innerHTML = opcionesTemas(temasDelNivel(1)[0].id);
   $("pc-v-formato").innerHTML = opcionesFormatos("particular");
+  $("pc-v-minutos").innerHTML = opcionesDuracion(60);
+  $("pc-v-minutos").addEventListener("change", pintarVisor);
   $("pc-v-tema").addEventListener("change", pintarVisor);
   $("pc-v-formato").addEventListener("change", pintarVisor);
   $("pc-v-grande").addEventListener("change", (e) => $("pc-plan").classList.toggle("pc-plan-grande", e.target.checked));
@@ -277,15 +285,16 @@ function pintarSelectoresVisor() {
   pintarVisor();
 }
 
-function abrirEnVisor(temaId, formatoId) {
+function abrirEnVisor(temaId, formatoId, minutos = 60) {
   $("pc-v-tema").value = temaId;
   $("pc-v-formato").value = formatoId;
+  $("pc-v-minutos").value = String(duracionValida(minutos));
   pintarVisor();
   $("pc-visor-card").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function pintarVisor() {
-  const plan = armarPlan($("pc-v-tema").value, $("pc-v-formato").value);
+  const plan = armarPlan($("pc-v-tema").value, $("pc-v-formato").value, $("pc-v-minutos").value);
   const wrap = $("pc-plan");
   if (!plan) { wrap.innerHTML = `<p class="empty-state">Elegí un tema y un formato.</p>`; return; }
   const esJornada = plan.formato.id === "jornada";

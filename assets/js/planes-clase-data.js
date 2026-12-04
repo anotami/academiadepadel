@@ -40,50 +40,53 @@ export const CALENTAMIENTO = {
 };
 
 // ---------- Formatos (cómo se reparte la hora) ----------
+// Duración habitual: 60 min ("min"). La de 90 es opcional ("min90"):
+// se estiran los bloques de trabajo, no la entrada en calor.
+export const DURACIONES = [60, 90];
 // "fuente" de cada bloque:
 //   "calor"  → CALENTAMIENTO
 //   "tema.X" → campo X del tema (progresion, canasto, situacion, tactica, fisico, competencia)
 //   "texto"  → bloque fijo, con el texto en "detalle"
 export const FORMATOS = [
   {
-    id: "particular", nombre: "Particular 1 h", personas: "1 alumno", minutos: 60,
+    id: "particular", nombre: "Particular", personas: "1 alumno",
     enfoque: "Técnica. Mando directo: vos marcás qué y cómo, corregís un error a la vez.",
     bloques: [
-      { min: 10, titulo: "Entrada en calor", fuente: "calor" },
-      { min: 10, titulo: "Peloteo de control desde el fondo", fuente: "texto", detalle: "Peloteo cruzado a ritmo cómodo. Objetivo: que la bola pase alta sobre la red y caiga profunda. Contá cuántas seguidas sin error y anotá el récord." },
-      { min: 25, titulo: "Canasto con desplazamiento del golpe", fuente: "tema.progresion", extra: "tema.canasto" },
-      { min: 15, titulo: "Situación de juego con el golpe trabajado", fuente: "tema.situacion" }
+      { min: 10, min90: 10, titulo: "Entrada en calor", fuente: "calor" },
+      { min: 10, min90: 15, titulo: "Peloteo de control desde el fondo", fuente: "texto", detalle: "Peloteo cruzado a ritmo cómodo. Objetivo: que la bola pase alta sobre la red y caiga profunda. Contá cuántas seguidas sin error y anotá el récord." },
+      { min: 25, min90: 35, titulo: "Canasto con desplazamiento del golpe", fuente: "tema.progresion", extra: "tema.canasto" },
+      { min: 15, min90: 30, titulo: "Situación de juego con el golpe trabajado", fuente: "tema.situacion" }
     ]
   },
   {
-    id: "pareja", nombre: "Pareja 1 h", personas: "2 alumnos (una pareja)", minutos: 60,
+    id: "pareja", nombre: "Pareja", personas: "2 alumnos (una pareja)",
     enfoque: "Táctica y decisiones, poca técnica. Ideal antes de un torneo. Trabajá lo mental: regla de los 16 segundos entre puntos.",
     bloques: [
-      { min: 10, titulo: "Entrada en calor", fuente: "calor" },
-      { min: 15, titulo: "Peloteo de control con teoría del centro", fuente: "texto", detalle: "Vos de un lado, la pareja del otro. Todo al centro y cruzado. Cuando la bola cambia de lado, la pareja se mueve en horizontal: el que cubría el centro pasa a cubrir su paralela y el otro pasa al centro." },
-      { min: 15, titulo: "Trabajo táctico específico", fuente: "tema.tactica" },
-      { min: 20, titulo: "Competencia", fuente: "tema.competencia" }
+      { min: 10, min90: 10, titulo: "Entrada en calor", fuente: "calor" },
+      { min: 15, min90: 20, titulo: "Peloteo de control con teoría del centro", fuente: "texto", detalle: "Vos de un lado, la pareja del otro. Todo al centro y cruzado. Cuando la bola cambia de lado, la pareja se mueve en horizontal: el que cubría el centro pasa a cubrir su paralela y el otro pasa al centro." },
+      { min: 15, min90: 25, titulo: "Trabajo táctico específico", fuente: "tema.tactica" },
+      { min: 20, min90: 35, titulo: "Competencia", fuente: "tema.competencia" }
     ]
   },
   {
-    id: "grupal", nombre: "Grupal 1 h (3-4)", personas: "3 a 4 alumnos de nivel parecido", minutos: 60,
+    id: "grupal", nombre: "Grupal (3-4)", personas: "3 a 4 alumnos de nivel parecido",
     enfoque: "Físico-técnico y situaciones de competencia, con objetivos del grupo. Mando indirecto: que el grupo encuentre la solución.",
     bloques: [
-      { min: 10, titulo: "Entrada en calor", fuente: "calor" },
-      { min: 20, titulo: "Físico-técnico con el golpe", fuente: "tema.fisico" },
-      { min: 10, titulo: "Peloteo intenso todo por abajo", fuente: "texto", detalle: "Dos contra dos (o rotando el cuarto): nada de globos, todo por abajo y con intensidad. El que se equivoca rota." },
-      { min: 20, titulo: "Competencia con restricción o premio", fuente: "tema.competencia" }
+      { min: 10, min90: 10, titulo: "Entrada en calor", fuente: "calor" },
+      { min: 20, min90: 30, titulo: "Físico-técnico con el golpe", fuente: "tema.fisico" },
+      { min: 10, min90: 15, titulo: "Peloteo intenso todo por abajo", fuente: "texto", detalle: "Dos contra dos (o rotando el cuarto): nada de globos, todo por abajo y con intensidad. El que se equivoca rota." },
+      { min: 20, min90: 35, titulo: "Competencia con restricción o premio", fuente: "tema.competencia" }
     ]
   },
   {
-    id: "jornada", nombre: "Jornada de principiantes", personas: "Hasta 8, primera vez", minutos: 90,
+    id: "jornada", nombre: "Jornada de principiantes", personas: "Hasta 8, primera vez",
     enfoque: "Que se diviertan y se vayan pegándole. Mucha pelota, poca explicación: mostrá antes de explicar.",
     bloques: [
-      { min: 5, titulo: "Bienvenida", fuente: "texto", detalle: "Nombres, quién jugó alguna vez. Reglas básicas en un minuto: se saca por abajo, pica una vez, vale la pared después del pique." },
-      { min: 10, titulo: "Entrada en calor", fuente: "calor" },
-      { min: 10, titulo: "Empuñadura continental y posición de espera", fuente: "texto", detalle: "Dar la mano a la pala (la V entre pulgar e índice sobre el canto). Posición de espera: peso en las puntas, piernas flexionadas, pala a la altura del pecho. Jueguito de controlar la bola hacia arriba con la pala (en parejas)." },
-      { min: 45, titulo: "Tres estaciones de 15 min (rotan en parejas)", fuente: "texto", detalle: "1) Drive: vos tirás con la mano, frenan la bola delante del cuerpo y después empujan hacia adelante.\n2) Revés: lo mismo del lado izquierdo, la mano libre en el corazón de la pala.\n3) Volea: cerca de la red, pala con las dos manos como un volante, frenar la bola antes de que pique.\nCuando haya dos profes o un alumno que ayude, se rota cada 15 min. Si estás solo: las tres estaciones seguidas con todo el grupo en fila." },
-      { min: 20, titulo: "Mini partido", fuente: "texto", detalle: "Partidos cortos de 2 contra 2 a 5 puntos, saque por abajo sin falta. Rotan las parejas. Cerrá invitándolos a la próxima clase." }
+      { min: 5, min90: 5, titulo: "Bienvenida", fuente: "texto", detalle: "Nombres, quién jugó alguna vez. Reglas básicas en un minuto: se saca por abajo, pica una vez, vale la pared después del pique." },
+      { min: 10, min90: 10, titulo: "Entrada en calor", fuente: "calor" },
+      { min: 5, min90: 10, titulo: "Empuñadura continental y posición de espera", fuente: "texto", detalle: "Dar la mano a la pala (la V entre pulgar e índice sobre el canto). Posición de espera: peso en las puntas, piernas flexionadas, pala a la altura del pecho. Jueguito de controlar la bola hacia arriba con la pala (en parejas)." },
+      { min: 30, min90: 45, titulo: "Tres estaciones (rotan en parejas)", fuente: "texto", detalle: "1) Drive: vos tirás con la mano, frenan la bola delante del cuerpo y después empujan hacia adelante.\n2) Revés: lo mismo del lado izquierdo, la mano libre en el corazón de la pala.\n3) Volea: cerca de la red, pala con las dos manos como un volante, frenar la bola antes de que pique.\nSe rota cada tercio del bloque (10 min en la jornada de 60, 15 en la de 90) cuando hay dos profes o un alumno que ayude. Si estás solo: las tres estaciones seguidas con todo el grupo en fila." },
+      { min: 10, min90: 20, titulo: "Mini partido", fuente: "texto", detalle: "Partidos cortos de 2 contra 2 a 5 puntos, saque por abajo sin falta. Rotan las parejas. Cerrá invitándolos a la próxima clase." }
     ]
   }
 ];

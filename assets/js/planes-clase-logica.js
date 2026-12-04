@@ -1,6 +1,6 @@
 // Lógica pura de los planes de clase (sin Firebase ni DOM), para poder
 // probarla con node: arma el plan de una clase y sugiere la próxima.
-import { TEMAS, FORMATOS, NIVELES_PLAN, CALENTAMIENTO, NOTA_SUPERADO } from "./planes-clase-data.js?v=1";
+import { TEMAS, FORMATOS, NIVELES_PLAN, CALENTAMIENTO, NOTA_SUPERADO } from "./planes-clase-data.js?v=2";
 
 export const temaPorId = (id) => TEMAS.find((t) => t.id === id) || null;
 export const formatoPorId = (id) => FORMATOS.find((f) => f.id === id) || null;
@@ -9,7 +9,8 @@ export const temasDelNivel = (n) => TEMAS.filter((t) => t.nivel === Number(n)).s
 
 // Devuelve el plan listo para leer: encabezado + bloques con su contenido
 // (lista de líneas). Si el formato es jornada, el tema es opcional.
-export function armarPlan(temaId, formatoId) {
+export function armarPlan(temaId, formatoId, minutos = 60) {
+  const largo = Number(minutos) === 90;
   const formato = formatoPorId(formatoId);
   if (!formato) return null;
   const tema = temaPorId(temaId);
@@ -33,7 +34,7 @@ export function armarPlan(temaId, formatoId) {
         subtitulo = "Cómo medirlo: " + tema[b.extra.slice(5)];
       }
     }
-    return { min: b.min, titulo: b.titulo, lineas, subtitulo };
+    return { min: largo ? b.min90 : b.min, titulo: b.titulo, lineas, subtitulo };
   });
   return {
     temaId: tema ? tema.id : null,
