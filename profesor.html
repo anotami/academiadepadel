@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=66">
+<link rel="stylesheet" href="assets/css/style.css?v=68">
 </head>
 <body>
 
@@ -43,14 +43,15 @@
 
       <nav class="portal-tabs" role="tablist" aria-label="Secciones del panel, en el orden en que las usás">
         <button class="portal-tab" type="button" role="tab" data-tab="hoy"><span class="tab-num">1</span>Hoy<span id="hoy-badge" class="tab-badge" hidden></span></button>
-        <button class="portal-tab" type="button" role="tab" data-tab="clases"><span class="tab-num">2</span>Mis clases</button>
-        <button class="portal-tab" type="button" role="tab" data-tab="alumnos"><span class="tab-num">3</span>Alumnos y pagos</button>
-        <button class="portal-tab" type="button" role="tab" data-tab="jornadas"><span class="tab-num">4</span>Jornadas</button>
-        <button class="portal-tab" type="button" role="tab" data-tab="captacion"><span class="tab-num">5</span>Captación</button>
-        <button class="portal-tab" type="button" role="tab" data-tab="comunidad"><span class="tab-num">6</span>Comunidad</button>
-        <button class="portal-tab" type="button" role="tab" data-tab="informes"><span class="tab-num">7</span>Informes<span id="inf-badge"></span></button>
-        <button class="portal-tab" type="button" role="tab" data-tab="datos"><span class="tab-num">8</span>Mis datos</button>
-        <button class="portal-tab" type="button" role="tab" data-tab="tienda"><span class="tab-num">9</span>🔒 Tienda</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="planes"><span class="tab-num">2</span>Plan de clase</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="clases"><span class="tab-num">3</span>Mis clases</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="alumnos"><span class="tab-num">4</span>Alumnos y pagos</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="jornadas"><span class="tab-num">5</span>Jornadas</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="captacion"><span class="tab-num">6</span>Captación</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="comunidad"><span class="tab-num">7</span>Comunidad</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="informes"><span class="tab-num">8</span>Informes<span id="inf-badge"></span></button>
+        <button class="portal-tab" type="button" role="tab" data-tab="datos"><span class="tab-num">9</span>Mis datos</button>
+        <button class="portal-tab" type="button" role="tab" data-tab="tienda"><span class="tab-num">10</span>🔒 Tienda</button>
       </nav>
 
       <!-- HOY: lo accionable primero -->
@@ -157,6 +158,40 @@
         <option value="Lectura del rebote">
         <option value="Transición red-fondo">
       </datalist>
+
+      <!-- PLAN DE CLASE: clases pre armadas del manual + evaluación y evolución (planes-clase.js) -->
+      <div data-tabpanel="planes" hidden>
+        <div class="portal-card">
+          <h2>Clases de hoy y próximas</h2>
+          <p class="field-hint">Cada clase trae un plan sugerido según el nivel y las notas de sus alumnos. Guardalo, abrilo para leerlo en la cancha y al terminar evaluá a cada uno: se cierra la clase y te queda armado el mensaje de feedback con su evolución. También aparecen las de los últimos 7 días que falta evaluar.</p>
+          <div id="pc-mensajes"></div>
+          <div id="pc-sesiones"><p class="empty-state">Cargando...</p></div>
+        </div>
+        <div class="portal-card" id="pc-visor-card">
+          <h2>Plan de la clase</h2>
+          <div class="form-grid pc-no-print">
+            <div class="field"><label for="pc-v-tema">Tema</label><select id="pc-v-tema"></select></div>
+            <div class="field"><label for="pc-v-formato">Formato</label><select id="pc-v-formato"></select></div>
+            <div class="field"><label for="pc-v-minutos">Duración</label><select id="pc-v-minutos"></select></div>
+          </div>
+          <div class="pc-no-print" style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:8px 0;">
+            <label class="avail-slot" style="display:inline-flex;"><input type="checkbox" id="pc-v-grande"> Letra grande (para la cancha)</label>
+            <button class="btn btn-outline btn-small" type="button" id="pc-v-imprimir">Imprimir / PDF</button>
+          </div>
+          <div id="pc-plan" class="pc-plan"></div>
+        </div>
+        <div class="portal-card">
+          <h2>Evolución por alumno</h2>
+          <p class="field-hint">Nivel, temas superados, última nota de cada golpe y la próxima clase sugerida.</p>
+          <div class="field"><select id="pc-alumno" aria-label="Alumno"><option value="">Elegí un alumno…</option></select></div>
+          <div id="pc-evolucion"></div>
+        </div>
+        <div class="portal-card">
+          <h2>Biblioteca de clases</h2>
+          <p class="field-hint">28 temas en 4 niveles, armados con el manual del curso de profesor. Cada uno se puede dar como particular, pareja, grupal o dentro de una jornada.</p>
+          <div id="pc-biblioteca"></div>
+        </div>
+      </div>
 
       <!-- MIS CLASES: agenda -->
       <div data-tabpanel="clases" hidden>
@@ -1056,8 +1091,9 @@
 
 <script src="assets/js/main.js?v=14"></script>
 <script type="module" src="assets/js/portal-tabs.js?v=1"></script>
-<script type="module" src="assets/js/profesor-portal.js?v=105"></script>
+<script type="module" src="assets/js/profesor-portal.js?v=106"></script>
 <script type="module" src="assets/js/informes-profesor.js?v=7"></script>
 <script type="module" src="assets/js/jornadas-profesor.js?v=5"></script>
+<script type="module" src="assets/js/planes-clase.js?v=3"></script>
 </body>
 </html>
