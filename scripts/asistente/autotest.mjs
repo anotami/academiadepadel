@@ -212,5 +212,16 @@ ok(p.errores.length === 1, "interesado.borrar exige id");
   ok(!q.errores.length && /más de 4/.test(q.lineas[0]), "agenda: más de 4 alumnos avisa", q.errores.join() + q.lineas.join());
 }
 
+// fusionar y grupo.estado
+{
+  const e0 = () => { const e = conPaq(); e.grupos = [{ id: "g1", nombre: "Viernes", activo: true, miembroIds: ["a3", "a4"] }]; return e; };
+  let q = plan([{ op: "alumno.fusionar", alumno: "Bryan", duplicado: "José Alfonso" }], e0());
+  ok(!q.errores.length && q.borra && acc(q, "usuarios", "borrar")[0]?.id === "a4" && acc(q, "grupos", "actualizar")[0]?.cambios.miembroIds.join() === "a3", "fusionar mueve y borra el duplicado", q.errores.join());
+  q = plan([{ op: "alumno.fusionar", alumno: "Karla", duplicado: "Karla" }], e0());
+  ok(q.errores.length === 1, "fusionar consigo mismo da error");
+  q = plan([{ op: "grupo.estado", grupo: "Viernes", activo: false }], e0());
+  ok(!q.errores.length && acc(q, "grupos", "actualizar")[0]?.cambios.activo === false, "grupo.estado desactiva", q.errores.join());
+}
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);

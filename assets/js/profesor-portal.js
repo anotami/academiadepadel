@@ -2466,6 +2466,7 @@ async function generarReservasDeGrupos() {
     if (!fechas.length) continue;
     let existentes;
     let canceladasDelGrupo = [];
+    let agendaProfesor = [];
     try {
       const snap = await getDocs(query(
         collection(db, "reservas"),
@@ -2478,6 +2479,13 @@ async function generarReservasDeGrupos() {
       // Si cancelaste la clase de UN alumno una semana (no puede ir), eso ya está decidido:
       // no se vuelve a crear solo cada vez que abres el panel.
       canceladasDelGrupo = todas.filter((r) => r.estado === "cancelada" && r.grupoId === g.id);
+      // Tus otras clases de esas fechas, en cualquier pista: el grupo no se agenda encima.
+      const snapProf = await getDocs(query(
+        collection(db, "reservas"),
+        where("profesorId", "==", currentUid),
+        where("fecha", "in", fechas)
+      ));
+      agendaProfesor = snapProf.docs.map((d) => ({ id: d.id, ...d.data() }));
     } catch (err) {
       mostrarErrorConsulta(msg, err);
       return;
@@ -2491,6 +2499,13 @@ async function generarReservasDeGrupos() {
       const hayMiembrosYa = enEsaFecha.some((r) => g.miembroIds.includes(r.alumnoId)) || canceladasDelGrupo.some((r) => r.fecha === fecha);
       if (!hayMiembrosYa && enEsaFecha.some((r) => !g.miembroIds.includes(r.alumnoId))) {
         conflictos.push(`"${g.nombre}" el ${formatearFecha(fecha)}: la pista ya tiene otra clase confirmada — revisalo en "Mis clases".`);
+        continue;
+      }
+      // Control de agenda: si a esa hora ya tienes otra clase (en cualquier pista), no se
+      // genera la del grupo y se avisa. Si el grupo ya estaba agendado ese día, no se toca.
+      const { choques } = revisarAgenda(agendaProfesor, { fecha, hora: g.hora, duracionMin: g.duracionMin ?? 60, pistaId: g.pistaId });
+      if (choques.length && !hayMiembrosYa) {
+        conflictos.push(`"${g.nombre}" el ${formatearFecha(fecha)} no se agendó: se pisa con ${choques.map(describirSesion).join(" y ")}.`);
         continue;
       }
       let numeroClaseSesion = null;
