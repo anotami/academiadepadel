@@ -147,5 +147,32 @@ nm = numerosParaCreadas([], [cr("x", { fecha: "2026-12-05" }), cr("y", { fecha: 
 ok(nm.porClave[claveClase(cr("y", { fecha: "2026-12-02" }).datos)] === 1, "numeración: de la clase más vieja a la más nueva");
 ok(codigoClase(3) === "C-0003" && codigoClase(1520) === "C-1520", "numeración: formato C-0001");
 
+// interesados
+const conInt = () => ({ ...conPaq(), interesados: [{ id: "i1", nombre: "Ana Belén", estado: "nuevo" }, { id: "i2", nombre: "Luis", estado: "nuevo" }, { id: "i3", nombre: "Rosa", estado: "descartado" }] });
+p = plan([{ op: "interesado.estado", todos: "nuevo", estado: "contactado" }], conInt());
+ok(!p.errores.length && acc(p, "interesados_grupo", "actualizar").map((a) => a.id).join() === "i1,i2", "interesado.estado todos los nuevos → contactado (no toca descartados)", p.errores.join());
+p = plan([{ op: "interesado.estado", interesado: "ana belen", estado: "descartado" }], conInt());
+ok(!p.errores.length && acc(p, "interesados_grupo", "actualizar")[0]?.id === "i1", "interesado.estado por nombre", p.errores.join());
+p = plan([{ op: "interesado.estado", interesado: "Rosa", estado: "descartado" }], conInt());
+ok(p.errores.length === 1, "interesado.estado sin cambio da error");
+p = plan([{ op: "interesado.estado", todos: "nuevo", estado: "listo" }], conInt());
+ok(p.errores.length === 1, "interesado.estado rechaza estados inválidos");
+
+p = plan([{ op: "interesado.borrar", interesado: { id: "i2" } }], conInt());
+ok(!p.errores.length && p.borra && acc(p, "interesados_grupo", "borrar")[0]?.id === "i2", "interesado.borrar por id", p.errores.join());
+p = plan([{ op: "interesado.borrar", interesado: "Luis" }], conInt());
+ok(p.errores.length === 1, "interesado.borrar exige id");
+
+// regla: individuales solo en X3
+{
+  const base1 = { op: "clase.crear", alumno: "Karla", fecha: "2026-12-20", hora: "08:00", tipoClase: "Clase individual", paquete: "ninguno", monto: 120 };
+  let q = plan([{ ...base1, pista: "La Once" }]);
+  ok(!q.errores.length && /fuera de X3/.test(q.lineas[0]), "individual fuera de X3 avisa", q.errores.join() + q.lineas.join());
+  q = plan([{ ...base1, pista: "X3" }]);
+  ok(!q.errores.length && !/fuera de X3/.test(q.lineas[0]), "individual en X3 no avisa", q.errores.join() + q.lineas.join());
+  q = plan([{ ...base1, alumno: undefined, alumnos: ["Karla", "Bryan"], tipoClase: "Clase grupal", pista: "La Once" }]);
+  ok(!q.errores.length && !/fuera de X3/.test(q.lineas[0]), "grupal fuera de X3 no avisa", q.errores.join() + q.lineas.join());
+}
+
 console.log(fallos ? `\n${fallos} FALLOS` : "\nTodas las pruebas pasan.");
 process.exit(fallos ? 1 : 0);
