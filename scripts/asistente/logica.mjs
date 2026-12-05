@@ -374,7 +374,8 @@ const OPS = {
     e.paquetes.push({ id, ...datos, creadoEn: undefined, creadoEnSeg: Date.now() / 1000 });
     const ligar = Array.isArray(op.ligar) ? op.ligar : [];
     if (ligar.length > clases) throw new Error(`paquete.crear: pide ligar ${ligar.length} clases a un paquete de ${clases}.`);
-    const notas = ligar.map((c) => OPS["clase.vincularPaquete"](e, plan, { alumno: { id: alumno.id }, fecha: c.fecha, hora: c.hora, paquete: { id } }).replace(/^VINCULAR clase de [^·]+· /, ""));
+    const notas = ligar.map((c) => OPS["clase.vincularPaquete"](e, plan, { alumno: { id: alumno.id }, fecha: c.fecha, hora: c.hora, paquete: { id } }).replace(/^VINCULAR clase de [^·]+· /, "").replaceAll(" " + id.slice(0, 6), " nuevo"));
+    // (el id nuevo no va en el texto: el ID DEL PLAN se calcula con el texto y tiene que repetirse al aplicar)
     return `CREAR paquete "${tipo}" de ${alumno.nombre} · ${soles(monto)}${pagado ? " (pagado)" : " (SIN PAGAR)"}${notas.length ? "\n      " + notas.join("\n      ") : ""}`;
   },
 
