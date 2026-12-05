@@ -73,7 +73,15 @@ export const TIPOS_CLASE = [
 // #precios — el monto es por persona. Si cambian ahí, actualizar acá también.
 export const PRECIOS_CLASE_SUELTA = {
   "Particular": 120,
-  "Grupal (2-4 personas)": 75
+  "Grupal (2-4 personas)": 75,
+  "Dúo (2 personas)": 90
+};
+
+// Paquetes de la academia (index.html #precios): monto POR ALUMNO del paquete
+// de 4 u 8 clases según el tamaño del grupo. 3 = grupo de 3 o 4.
+export const TARIFAS_ACADEMIA = {
+  4: { 1: 460, 2: 320, 3: 260 },
+  8: { 1: 880, 2: 600, 3: 480 }
 };
 
 // Tarifas de lista de Top Padel La Molina (cartel de la sede). Cada monto es el

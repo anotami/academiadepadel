@@ -47,7 +47,7 @@ export const SEDES = [
 const FAQ_REGISTRO = ["¿Cómo reservo mi clase de prueba?", "Escribinos por WhatsApp indicando el programa de interés y te confirmamos horario disponible. Coordinamos el día y la hora con vos, según la disponibilidad de la pista."];
 const FAQ_CANCELAR = ["¿Puedo reprogramar o cancelar una clase?", "Sí, sin problema, avisando con al menos 24 horas de anticipación por WhatsApp. Con menos aviso, o si faltás sin avisar, la clase se considera dictada: la pista ya quedó reservada y prepagada para ese horario."];
 const FAQ_LLEVAR = ["¿Qué tengo que llevar a la primera clase?", "Ropa deportiva y zapatillas cómodas. Si no tenés pala, coordinamos el préstamo de equipo para tu clase de prueba: te prestamos pala y pelotas sin costo extra durante tus primeras clases."];
-const FAQ_GRUPO = ["¿Qué pasa si no se llena el grupo?", "Las clases grupales se confirman y arrancan con un mínimo de 2 alumnos. La tarifa por clase se mantiene exactamente igual: no cobramos recargos por ser 2."];
+const FAQ_GRUPO = ["¿Qué pasa si no se llena el grupo?", "Las clases grupales se confirman y arrancan con un mínimo de 2 alumnos. Si un día falta alguien, tu tarifa no cambia; si el grupo queda con 2 alumnos fijos, pasa a tarifa dúo (S/ 75–80 por clase)."];
 
 export const CLASES = [
   { slug: "inicial", nombre: "Inicial", eyebrow: "Nivel inicial", test: true,
