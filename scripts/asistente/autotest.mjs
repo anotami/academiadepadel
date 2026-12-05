@@ -107,6 +107,14 @@ ok(!p.errores.length && acc(p, "costos_reservas", "crear")[0]?.datos.costoCancha
 p = plan([{ op: "inventada" }]);
 ok(p.errores.length === 1, "operación desconocida se rechaza");
 
+// crear paquete y ligarle clases existentes
+p = plan([{ op: "paquete.crear", alumno: "Karla", clases: 4, monto: 170, ligar: [{ fecha: "2026-11-17" }] }], conPaqueteParaCrear());
+ok(!p.errores.length && acc(p, "paquetes", "crear")[0]?.datos.monto === 170 && acc(p, "paquetes", "crear")[0]?.datos.clasesTotales === 4 && acc(p, "paquetes", "actualizar").at(-1)?.cambios.clasesUsadas === 1 && acc(p, "reservas", "actualizar")[0]?.cambios.montoCobrado === null, "paquete.crear crea el paquete y liga la clase (0→1, quita el cobro suelto)", p.errores.join() + JSON.stringify(p.acciones));
+p = plan([{ op: "paquete.crear", alumno: "Karla", clases: 1, monto: 50, ligar: [{ fecha: "2026-11-17" }, { fecha: "2026-11-10" }] }], conPaqueteParaCrear());
+ok(p.errores.length === 1 && !p.acciones.length, "paquete.crear no liga más clases que las del paquete y no deja nada a medias", p.errores.join());
+
+function conPaqueteParaCrear() { const e = base(); e.reservas.push({ id: "r9", alumnoId: "a1", alumnoNombre: "Karla Pereda", pistaId: "p1", fecha: "2026-11-17", hora: "16:00", estado: "confirmada", tipoClase: "Clase grupal", montoCobrado: 0 }); return e; }
+
 // quitar de grupo
 const conGrupo = () => { const e = base(); e.alumnos[2].grupoId = "g1"; e.alumnos[2].grupoNombre = "Viernes"; e.grupos = [{ id: "g1", nombre: "Viernes", miembroIds: ["a3", "a1"] }]; return e; };
 p = plan([{ op: "alumno.quitarDeGrupo", alumno: "Bryan" }], conGrupo());

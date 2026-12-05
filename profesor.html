@@ -268,6 +268,7 @@
               <select id="cd-modalidad">
                 <option value="Particular">Particular</option>
                 <option value="Grupal (2-4 personas)">Grupal (2-4 personas)</option>
+                <option value="Dúo (2 personas)">Dúo (2 personas)</option>
               </select>
             </div>
             <div class="field">
@@ -448,15 +449,22 @@
                 </label>
               </div>
               <div class="field">
-                <label for="pq-personas">Tarifa Top Padel (opcional)</label>
+                <label for="pq-personas">Tarifa de lista (opcional)</label>
                 <select id="pq-personas">
                   <option value="">— sin tarifa de lista —</option>
-                  <option value="1">1 persona</option>
-                  <option value="2">2 personas</option>
-                  <option value="3">3 personas</option>
-                  <option value="4">4 personas</option>
+                  <optgroup label="Academia (precios de la web)">
+                    <option value="a1">Particular (1 persona)</option>
+                    <option value="a2">Dúo (2 personas)</option>
+                    <option value="a3">Grupo de 3 o 4</option>
+                  </optgroup>
+                  <optgroup label="Top Padel">
+                    <option value="1">1 persona</option>
+                    <option value="2">2 personas</option>
+                    <option value="3">3 personas</option>
+                    <option value="4">4 personas</option>
+                  </optgroup>
                 </select>
-                <p class="field-hint" id="pq-personas-hint">Llena el monto con la tarifa de lista de Top Padel (paquetes de 4 u 8 clases).</p>
+                <p class="field-hint" id="pq-personas-hint">Llena el monto por alumno con la tarifa de lista (paquetes de 4 u 8 clases).</p>
               </div>
               <div class="field">
                 <label for="pq-codigo">Código de invitación (opcional)</label>
@@ -1092,7 +1100,7 @@
 
 <script src="assets/js/main.js?v=14"></script>
 <script type="module" src="assets/js/portal-tabs.js?v=1"></script>
-<script type="module" src="assets/js/profesor-portal.js?v=108"></script>
+<script type="module" src="assets/js/profesor-portal.js?v=109"></script>
 <script type="module" src="assets/js/informes-profesor.js?v=7"></script>
 <script type="module" src="assets/js/jornadas-profesor.js?v=5"></script>
 <script type="module" src="assets/js/planes-clase.js?v=3"></script>

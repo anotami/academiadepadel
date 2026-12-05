@@ -11,7 +11,7 @@ import {
   CATEGORIAS_COMUNIDAD, DISTRITOS_COMUNIDAD, HORARIOS_COMUNIDAD, POSICIONES_COMUNIDAD, normalizarTelefonoPeru,
   categoriaEnRango, detectarTelefonoPeruEnTexto, detectarCategoriaEnTexto, detectarGeneroEnTexto, elegirMensaje,
   calcularProgresoAlumno, esPistaBeelup, CANCHAS_BEELUP, DURACIONES_CLASE, videoClaseHtml,
-  hoyLima, sumarDiasFecha, diaSemanaIdxFecha, diasEntreFechas, montoTopPadelPorAlumno
+  hoyLima, sumarDiasFecha, diaSemanaIdxFecha, diasEntreFechas, montoTopPadelPorAlumno, TARIFAS_ACADEMIA
 } from "./portal-common.js?v=32";
 import { escapeHtml } from "./utils.js?v=1";
 import { temaDelDia } from "./historias-data.js?v=4";
@@ -1802,7 +1802,8 @@ function construirTarjetaHistorial(r) {
           <select data-campo="modalidad">
             <option value="Particular" ${r.modalidad === "Particular" ? "selected" : ""}>Particular</option>
             <option value="Grupal (2-4 personas)" ${r.modalidad === "Grupal (2-4 personas)" ? "selected" : ""}>Grupal (2-4 personas)</option>
-            ${r.modalidad === "Dúo (2 personas)" || r.modalidad === "Grupal (3-4 personas)" ? `<option value="${r.modalidad}" selected>${r.modalidad} (anterior)</option>` : ""}
+            <option value="Dúo (2 personas)" ${r.modalidad === "Dúo (2 personas)" ? "selected" : ""}>Dúo (2 personas)</option>
+            ${r.modalidad === "Grupal (3-4 personas)" ? `<option value="${r.modalidad}" selected>${r.modalidad} (anterior)</option>` : ""}
           </select>
         </div>
         <div class="field">
@@ -1971,7 +1972,7 @@ function construirEditorDeClase(grupo) {
   const base = grupo[0];
   const horas = HORAS_RESERVA.includes(base.hora) ? HORAS_RESERVA : [...HORAS_RESERVA, base.hora].sort();
   const pistaActual = pistasCache.find((x) => x.id === base.pistaId);
-  const MODALIDADES = ["Particular", "Grupal (2-4 personas)"];
+  const MODALIDADES = ["Particular", "Grupal (2-4 personas)", "Dúo (2 personas)"];
   const modalidades = base.modalidad && !MODALIDADES.includes(base.modalidad) ? [...MODALIDADES, base.modalidad] : MODALIDADES;
   const wrap = document.createElement("div");
   wrap.style.cssText = "margin:8px 0;";
@@ -2077,7 +2078,8 @@ function construirTarjetaHistorialGrupal(grupo) {
               <select data-campo="modalidad">
                 <option value="Particular" ${r.modalidad === "Particular" ? "selected" : ""}>Particular</option>
                 <option value="Grupal (2-4 personas)" ${r.modalidad === "Grupal (2-4 personas)" ? "selected" : ""}>Grupal (2-4 personas)</option>
-                ${r.modalidad === "Dúo (2 personas)" || r.modalidad === "Grupal (3-4 personas)" ? `<option value="${r.modalidad}" selected>${r.modalidad} (anterior)</option>` : ""}
+                <option value="Dúo (2 personas)" ${r.modalidad === "Dúo (2 personas)" ? "selected" : ""}>Dúo (2 personas)</option>
+            ${r.modalidad === "Grupal (3-4 personas)" ? `<option value="${r.modalidad}" selected>${r.modalidad} (anterior)</option>` : ""}
               </select>
             </div>
             <div class="field">
@@ -2865,12 +2867,23 @@ function actualizarAvisoReferidoPaquete() {
     : (monto > 0 ? `Se cobra S/ ${monto}, sin descuento.` : "Escribí el monto de lista: el descuento se calcula solo.");
 }
 
-// Tarifa de lista de Top Padel: al elegir cuántas personas hay en el grupo, llena el monto por alumno.
+// Tarifa de lista (de la academia o de Top Padel): al elegir el tamaño del grupo, llena el monto por alumno.
 function aplicarTarifaTopPadel() {
-  const personas = Number(document.getElementById("pq-personas").value);
+  const valor = document.getElementById("pq-personas").value;
   const hint = document.getElementById("pq-personas-hint");
-  if (!personas) { hint.textContent = "Llena el monto con la tarifa de lista de Top Padel (paquetes de 4 u 8 clases)."; return; }
+  if (!valor) { hint.textContent = "Llena el monto por alumno con la tarifa de lista (paquetes de 4 u 8 clases)."; return; }
   const clases = Number(document.getElementById("pq-tipo").value.split(" ")[0]);
+  if (valor.startsWith("a")) {
+    const tam = Number(valor.slice(1));
+    const monto = (TARIFAS_ACADEMIA[clases] || {})[tam];
+    if (!monto) { hint.textContent = "La academia solo tiene tarifa para paquetes de 4 u 8 clases: elige uno de esos."; return; }
+    document.getElementById("pq-monto").value = monto;
+    const nombre = tam === 1 ? "particular" : tam === 2 ? "dúo" : "grupo de 3 o 4";
+    hint.textContent = `Paquete ${nombre} de ${clases} clases: S/ ${monto} por alumno (S/ ${Math.round(monto / clases)} por clase).`;
+    actualizarAvisoReferidoPaquete();
+    return;
+  }
+  const personas = Number(valor);
   const t = montoTopPadelPorAlumno(clases, personas);
   if (!t) { hint.textContent = "Top Padel solo tiene tarifa para paquetes de 4 u 8 clases: elige uno de esos."; return; }
   document.getElementById("pq-monto").value = t.porAlumno;
