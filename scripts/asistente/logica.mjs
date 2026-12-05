@@ -358,6 +358,26 @@ const OPS = {
     return `AJUSTAR paquete "${p.tipo}" ${p.id.slice(0, 6)} de ${p.alumnoNombre || p.alumnoId}: ${antes}/${p.clasesTotales} → ${valor}/${p.clasesTotales}${aviso}`;
   },
 
+  // Crea un paquete (como "Activar paquete" del panel) y, si se pide, le liga clases ya
+  // existentes del alumno: "ligar": [{ "fecha": "AAAA-MM-DD", "hora"?: "HH:MM" }].
+  "paquete.crear"(e, plan, op) {
+    const alumno = buscarAlumno(e, op.alumno);
+    const clases = Number(op.clases);
+    if (!Number.isInteger(clases) || clases < 1 || clases > 12) throw new Error("paquete.crear: \"clases\" debe ser un entero de 1 a 12.");
+    const monto = Number(op.monto);
+    if (!(monto >= 0)) throw new Error("paquete.crear: \"monto\" inválido.");
+    const pagado = op.pagado !== false;
+    const tipo = `${clases} ${clases === 1 ? "clase" : "clases"}`;
+    const id = generador("paquetes");
+    const datos = { alumnoId: alumno.id, alumnoNombre: alumno.nombre, tipo, clasesTotales: clases, clasesUsadas: 0, monto, pagado, creadoEn: SERVER_TS };
+    accion(plan, { tipo: "crear", col: "paquetes", id, datos });
+    e.paquetes.push({ id, ...datos, creadoEn: undefined, creadoEnSeg: Date.now() / 1000 });
+    const ligar = Array.isArray(op.ligar) ? op.ligar : [];
+    if (ligar.length > clases) throw new Error(`paquete.crear: pide ligar ${ligar.length} clases a un paquete de ${clases}.`);
+    const notas = ligar.map((c) => OPS["clase.vincularPaquete"](e, plan, { alumno: { id: alumno.id }, fecha: c.fecha, hora: c.hora, paquete: { id } }).replace(/^VINCULAR clase de [^·]+· /, ""));
+    return `CREAR paquete "${tipo}" de ${alumno.nombre} · ${soles(monto)}${pagado ? " (pagado)" : " (SIN PAGAR)"}${notas.length ? "\n      " + notas.join("\n      ") : ""}`;
+  },
+
   // Interesados (interesados_grupo): cambia el estado de uno ("interesado": nombre o {id})
   // o de todos los que estén en un estado ("todos": "nuevo"). Estados: nuevo, contactado, descartado.
   "interesado.estado"(e, plan, op) {
