@@ -30,3 +30,26 @@ console.log("OK");
   assert.equal(L.telefonoWhatsapp("987 654 321"), "51987654321");
   console.log("OK2");
 }
+{
+  const { DIFICULTADES } = await import("../../assets/js/planes-clase-data.js?v=3");
+  DIFICULTADES.forEach((d) => d.temas.forEach((t) => assert(L.temaPorId(t), "tema inexistente " + t)));
+  // Pidió revés, nivel 2: va al tema de nivel 2 que trabaja el revés.
+  const s = L.sugerirSiguiente(2, [], ["reves"]);
+  assert.equal(s.tema.id, "n2-desplazamientos"); assert(s.porPedido);
+  // Pidió víbora siendo nivel 1: demasiado arriba, sigue el currículum.
+  assert.equal(L.sugerirSiguiente(1, [], ["vibora"]).tema.id, "n1-drive");
+  assert.equal(L.sugerirSiguiente(3, [], ["vibora"]).tema.id, "n4-vibora");
+  // Grupo: gana la dificultad más votada.
+  const g = L.sugerirParaSesion([{ nivel: 2, historial: [], dificultades: ["globo"] }, { nivel: 2, historial: [], dificultades: ["bandeja", "globo"] }]);
+  assert.equal(g.tema.id, "n3-globos");
+  assert.deepEqual(L.idsDesdeNumeros("2, 5 y 14"), ["reves", "pared", "cabeza"]);
+  const dif = L.dificultadesActuales({ dificultades: { ids: ["drive"], fecha: "2026-11-01" } }, [{ fecha: "2026-11-20", encuesta: { cuesta: ["volea"] } }]);
+  assert.deepEqual(dif.ids, ["volea"]);
+  const hist = Array.from({ length: 4 }, (_, i) => ({ fecha: "2026-11-2" + i, registrada: true }));
+  assert(L.tocaPreguntar(dif, hist).toca === false);
+  assert(L.tocaPreguntar({ ids: ["x"], fecha: "2026-11-01" }, hist).toca === true);
+  assert(L.tocaPreguntar(null, []).toca);
+  console.log(L.mensajePreguntaDificultades("Lucía Pérez", true).split("\n").slice(0, 5).join(" | "));
+  console.log("grupo:", g.tema.id, g.motivo);
+  console.log("OK3");
+}

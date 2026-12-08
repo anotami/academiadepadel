@@ -921,3 +921,28 @@ export const TEMAS = [
     competencia: "Partido donde la defensa solo puede tirar 2 globos por punto y el ataque no puede definir antes de la quinta bola."
   }
 ];
+
+// ---------- ¿Qué te cuesta más? (lo que pide el alumno) ----------
+// Cada opción apunta a los temas del currículum que la trabajan, de menor a
+// mayor nivel. La clase se arma con el tema de esa lista que corresponde al
+// nivel del alumno (y que todavía no superó).
+export const DIFICULTADES = [
+  { id: "drive", label: "El drive (derecha)", temas: ["n1-drive", "n2-desplazamientos"] },
+  { id: "reves", label: "El revés", temas: ["n1-reves", "n2-desplazamientos"] },
+  { id: "volea", label: "La volea", temas: ["n1-volea-drive", "n1-volea-reves", "n2-red", "n3-voleas"] },
+  { id: "moverme", label: "Moverme y llegar bien a la bola", temas: ["n2-desplazamientos"] },
+  { id: "pared", label: "Salir de la pared", temas: ["n1-pared", "n2-pared", "n4-pared-agresiva"] },
+  { id: "globo", label: "El globo", temas: ["n1-globo", "n3-globos", "n4-contraataque"] },
+  { id: "saque", label: "El saque y el resto", temas: ["n1-saque-resto", "n2-saque-resto", "n4-presion"] },
+  { id: "bandeja", label: "La bandeja", temas: ["n2-bandeja", "n3-smash"] },
+  { id: "remate", label: "El remate / smash", temas: ["n3-smash", "n4-x3"] },
+  { id: "vibora", label: "La víbora", temas: ["n4-vibora"] },
+  { id: "defensa", label: "Defender (bolas a dos paredes, bolas rápidas)", temas: ["n2-defensa", "n3-dos-paredes", "n3-transicion"] },
+  { id: "ubicacion", label: "Saber dónde pararme con mi compañero", temas: ["n2-centro", "n3-transicion", "n3-freeze"] },
+  { id: "ritmo", label: "Cambiar el ritmo (chiquita, bajar la bola)", temas: ["n3-ritmo"] },
+  { id: "cabeza", label: "Los puntos importantes / la cabeza", temas: ["n4-presion", "n4-desgaste"] }
+];
+
+// Cada cuántas clases conviene volver a preguntarle qué le cuesta
+// (la primera vez, apenas arranca; después, a mitad de camino).
+export const PREGUNTAR_CADA = 4;
