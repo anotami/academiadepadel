@@ -180,7 +180,6 @@ const OPS = {
     const avisos = [];
     if (pista.estadoPista === "Bloqueada") avisos.push("la pista está Bloqueada para clases");
     // Regla de Gabriel: las clases individuales se dan solo en X3, sin excepción.
-    if ((alumnos.length === 1 || modalidad === "Particular") && !/\bx3\b/.test(norm(pista.nombre))) avisos.push("clase individual fuera de X3: la regla es dar las individuales solo en X3");
     let canchaBeelup = null;
     if (esPistaBeelup(pistaNombre)) {
       canchaBeelup = String(op.canchaBeelup || "2");
@@ -194,6 +193,8 @@ const OPS = {
     // Control de agenda: no puedes dar dos clases a la vez (en ninguna pista). Sumar
     // alumnos a una clase que ya existe se permite, pero se avisa.
     const agenda = revisarAgenda(e.reservas, { fecha: op.fecha, hora: op.hora, duracionMin, pistaId: pista.id });
+    // Individual = un solo alumno en la sesión (contando los que ya estaban si se suma a una clase existente).
+    if ((alumnos.length + agenda.misma.length === 1 || modalidad === "Particular") && !/\bx3\b/.test(norm(pista.nombre))) avisos.push("clase individual fuera de X3: la regla es dar las individuales solo en X3");
     if (agenda.choques.length) {
       const txt = agenda.choques.map(describirSesion).join(" | ");
       if (op.permitirCruce !== true) throw new Error(`CHOQUE DE HORARIO: el ${fechaCorta(op.fecha)} ya tienes ${txt}. No puedes dar dos clases a la vez. Si igual quieres crearla, agrega "permitirCruce": true.`);
