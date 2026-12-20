@@ -13,11 +13,10 @@ progreso, rentabilidad y retención. Vive en 6 páginas + Firebase como backend
 | `alumno.html` | Alumno | Paquete de clases, pedir una clase (con selector de profesor si hay más de uno), lista de espera si no hay cupo, cancelar/ver estado de sus reservas, "Mi progreso" (línea de tiempo del feedback), NPS post-clase, tablero "busco con quién jugar", editar sus datos. |
 | `profesor.html` | Profesor | Resumen + rentabilidad real, seguimiento (alumnos en riesgo, paquetes por renovar, cobros pendientes, leads de la jornada ¡Conociendo el Pádel!), solicitudes pendientes (con validación de disponibilidad), clases por registrar (asistencia + feedback), próximas clases (recordatorio + reprogramar), lista de espera, paquetes, disponibilidad de alumnos, exportar a CSV, sus propios datos (incluye costo por hora). |
 | `pistas.html` | Alumno y profesor | Directorio de canchas; el profesor puede crear pistas nuevas y editar disponibilidad/estado/costo real de las existentes. |
-| `setup.html` | Solo tú, una vez | Crea las 3 cuentas de ejemplo, siembra/reemplaza la lista de pistas, y una herramienta de prueba (reserva confirmada de ayer). No está enlazado desde ningún menú. |
 
-Datos ya precargados en `assets/js/seed-data.js`: tu perfil de profesor, 2 alumnos
-genéricos (Valeria Ramos y Diego Fernández — reemplázalos cuando tengas alumnos
-reales) y 34 pistas reales de Lima.
+`assets/js/seed-data.js` conserva el directorio de canchas y perfiles de ejemplo
+de la carga inicial. El sitio en vivo no lo importa. No incluye el correo del
+profesor ni los costos internos de cancha.
 
 ## Árbitro de pádel (`arbitro.html` + 4 páginas más)
 
@@ -36,7 +35,7 @@ solo como capa opcional cuando el árbitro está logueado y hay conexión.
 | `arbitro-historial.html` | El árbitro | Historial de partidos: local en este dispositivo (siempre) y en la nube (si se compartieron en vivo, con acta completa recuperable desde cualquier dispositivo). |
 | `arbitro-torneo.html` | El organizador | Torneo Americano/Mexicano: genera rondas con parejas rotativas (o por nivel), registra resultados por pista y arma la tabla de posiciones. 100% local, no usa Firebase. |
 | `arbitro-login.html` | El árbitro | Login/registro propio de árbitros (rol `arbitro`), separado del de alumnos — sin edad, apoderado ni disponibilidad; solo nombre, teléfono y club opcional. |
-| `arbitro-entrenador.html?id=...&equipo=A/B` | El entrenador de cada pareja (sin login) | Ventana aparte por pareja: marcador en vivo + alertas de conducta/demora de sus jugadores, y registro de feedback táctico punto a punto (golpe, resultado, zona, nota) con estadísticas e informe de devolución exportable. |
+| `arbitro-entrenador.html?id=...&equipo=A/B` | El entrenador de cada pareja (sin cuenta visible) | Ventana aparte por pareja: marcador en vivo + alertas de conducta/demora de sus jugadores, y registro de feedback táctico punto a punto (golpe, resultado, zona, nota) con estadísticas e informe de devolución exportable. Guardar y borrar usan una sesión anónima de Firebase. |
 | `arbitro-ayuda.html` | Cualquiera (sin login) | Guía de uso para quien nunca usó la app: setup, marcador, pestañas de herramientas, acta, las demás páginas del sistema, cuenta de árbitro y modo offline/instalación. Puramente estática, sin JS propio. |
 
 `faq-padel.html` (112 preguntas sobre reglas de pádel y arbitraje, con evaluación de 10 al azar) vive fuera de la sección del árbitro — es una página general del sitio, enlazada desde el menú principal, igual que `categorias-padel.html` o `test.html`. `arbitro-ayuda.html` solo le apunta como referencia cruzada.
@@ -108,7 +107,9 @@ Pensada para que cada entrenador tenga su propia ventana, separada de la del
 cuando el partido se comparte en vivo) aparecen dos links listos para copiar
 o mandar por WhatsApp: uno para el entrenador de la Pareja A y otro para el de
 la Pareja B (`arbitro-entrenador.html?id=...&equipo=A` / `...&equipo=B`). No
-requiere cuenta — con el link entra directo.
+pide una cuenta visible: con el link entra directo. Para guardar o borrar un
+punto, el navegador abre solo una sesión anónima de Firebase (la misma de las
+reseñas de canchas) y el punto queda a nombre de esa sesión.
 
 Qué usa del árbitro: el marcador en vivo completo (sets, juego, quién saca,
 estado del partido) y las advertencias de código de conducta/demora que ya
@@ -128,7 +129,8 @@ Qué registra el entrenador, punto a punto:
 Con eso arma solo: estadísticas por jugador (ganadores, errores forzados/no
 forzados, aces, % de efectividad, desglose por tipo de golpe), un mapa simple
 de cuántos puntos se definen en cada zona de la cancha, filtro por set, un
-historial editable de cada punto registrado (se puede borrar), y un "informe
+historial de cada punto registrado (se puede borrar el que se cargó en ese
+navegador; también el árbitro del partido y el profesor), y un "informe
 de devolución" con fortalezas/a mejorar por jugador + las notas, exportable
 por WhatsApp, como CSV o para imprimir.
 
@@ -196,7 +198,7 @@ sistema lo redirige igual a `arbitro.html`.
 ## Puesta en marcha (una sola vez, ~10 minutos)
 
 1. **Crea el proyecto Firebase** (gratis): [console.firebase.google.com](https://console.firebase.google.com) → "Agregar proyecto".
-2. **Activa el login:** *Authentication* → *Sign-in method* → habilita **Correo/contraseña** y también **Anónimo** (lo usa el catálogo de canchas para dejar reseñas sin pedir cuenta).
+2. **Activa el login:** *Authentication* → *Sign-in method* → habilita **Correo/contraseña** y también **Anónimo** (lo usan las reseñas del catálogo de canchas y la vista del entrenador para guardar y borrar su propio feedback, sin mostrar un login).
 3. **Crea la base de datos:** *Firestore Database* → *Crear base de datos* → modo producción → región cercana (ej. `southamerica-east1`).
 4. **Pega las reglas de seguridad** en *Firestore Database → Reglas*: copia el contenido completo de [`firestore.rules`](./firestore.rules) (archivo en la raíz de este repo) y reemplaza todo por eso. La explicación de cada colección, por qué `arbitrajes` y `arbitrajes/feedback` son de lectura pública a propósito, y los pasos para activar App Check, están en [`README-seguridad.md`](./README-seguridad.md) — léelo antes de tocar las reglas si algo deja de funcionar después de pegarlas.
 
@@ -205,9 +207,9 @@ sistema lo redirige igual a `arbitro.html`.
 5. **Registra la app web:** *Configuración del proyecto* → *Tus apps* → ícono `</>` → copia el `firebaseConfig`.
 6. **Pégalo en** `assets/js/firebase-config.js`.
 7. **Sube los cambios** (commit + push).
-8. **Visita `tusitio.com/setup.html` una sola vez.** Crea las 3 cuentas (eliges tú las contraseñas, no quedan en el código) y las 34 pistas.
-9. **Primer inicio de sesión:** `anotami@gmail.com` + la contraseña que elegiste. No hay "olvidé mi contraseña" todavía (sugerencia #1 abajo); resetéala manualmente desde Firebase si la pierdes.
-10. **Carga tus costos reales** en `pistas.html` (costo por hora de cada cancha) y en "Mis datos" de `profesor.html` (tu costo por hora) para que el cálculo de rentabilidad sea exacto — si no los cargas, el dashboard te avisa que el costo estimado es S/0.
+8. **Las cuentas y las pistas ya viven en Firebase.** No hay página de setup en el sitio: se quitó después de la carga inicial. El correo del profesor no está en el repositorio.
+9. **Primer inicio de sesión:** la cuenta de profesor que ya existe en Firebase Authentication. Si perdés la contraseña, resetéala desde Firebase Console → Authentication (sugerencia #1 abajo).
+10. **Carga tus costos reales** en `pistas.html` (costo por hora de cada cancha) y en "Mis datos" de `profesor.html` (tu costo por hora) para que el cálculo de rentabilidad sea exacto — si no los cargas, el dashboard te avisa que el costo estimado es S/0. Los costos no van en el repositorio.
 
 ### Sobre los índices de Firestore
 

@@ -8,11 +8,6 @@
 // para abrir según demanda) + 6 clínicas de iniciación, una por
 // mes, en el primer sábado de cada uno de los próximos 6 meses.
 //
-// Los turnos de mañana se pusieron en Lunes y Jueves (ambos home office,
-// sin presión de traslado) y no en Miércoles, porque Gabriel va a oficina
-// martes y miércoles de 9 a 18 y viernes de 9 a 13 — un bloque de 6-8am
-// esos días deja poco margen para llegar a la oficina a tiempo.
-//
 // A propósito NO hay un turno "2x por semana": con un solo profesor, cada
 // bloque de la semana solo puede pertenecer a UN turno (no puedes dictar
 // dos grupos a la misma hora). "2 veces por semana" simplemente pasa
