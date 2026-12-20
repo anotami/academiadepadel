@@ -1,4 +1,7 @@
-// Datos de ejemplo para poblar el portal la primera vez (ver setup.html).
+// Directorio de canchas y perfiles de ejemplo de la carga inicial del portal.
+// El sitio en vivo no importa este archivo: lee Firestore. No guarda el correo
+// del profesor ni los costos internos de cancha (esos viven solo en Firestore,
+// en costos_pistas y costos_profesor, y los lee el profesor).
 // Las pistas son canchas de pádel reales de Lima (datos recogidos en oct. 2026 por el dueño
 // del sitio); confirma precios y disponibilidad real con cada club antes de coordinar una
 // clase ahí, y actualiza aquí si algo cambia.
@@ -121,15 +124,6 @@ const PISTAS_OVERRIDE = {
   }
 };
 
-// Tus costos internos de cancha (por hora). NUNCA van dentro de PISTAS_SEED:
-// las pistas son públicas. Se guardan aparte, en la colección costos_pistas
-// (solo el profesor la lee), con el mismo id que la pista.
-export const COSTOS_PISTAS_SEED = {
-  "Club adidas X3": { costoHoraSinLuz: 70, costoHoraConLuz: 0 },
-  "Club Pádel Lima (La Once)": { costoHoraSinLuz: 80, costoHoraConLuz: 100 },
-  "Top Padel La Molina": { costoHoraSinLuz: 50, costoHoraConLuz: 0 }
-};
-
 export const PISTAS_SEED = PISTAS_RAW.map(
   ([nombre, cancha, dias, horaInicio, horaFin, estadoPista, telefono, direccion, web, precio, notas]) => {
     const base = {
@@ -161,7 +155,6 @@ function disponibilidadDesde(dias, horaInicio, horaFin) {
 }
 
 export const PROFESOR_SEED = {
-  email: "anotami@gmail.com",
   rol: "profesor",
   nombre: "Gabriel Pizarro",
   telefono: "+51 957 085 531",

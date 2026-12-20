@@ -19,6 +19,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, "costos_pistas/x"), { costoHoraSinLuz: 50 });
   await setDoc(doc(db, "partidos/pa1"), { alumnoId: "alu1", alumnoNombre: "Ana", alumnoTelefono: "+51999", fecha: "2026-12-01" });
   await setDoc(doc(db, "partidos/pa2"), { alumnoId: "alu2", alumnoNombre: "Beto", alumnoTelefono: "+51888", fecha: "2026-12-02" });
+  await setDoc(doc(db, "arbitrajes/m1"), { creadoPor: "arbitro1", estado: "en_curso" });
+  await setDoc(doc(db, "arbitrajes/m1/feedback/viejo"), { equipo: "A", jugador: 1, creadoPor: "otro", nota: "previo", golpe: "Derecha", resultado: "winner", setIdx: 0, marcador: "0-0", ts: Date.now() });
 });
 
 let fallos = 0, total = 0;
@@ -145,6 +147,35 @@ await t("alumno borra SU partido", "ok", () => deleteDoc(doc(alu1, "partidos/pa1
 await t("alumno NO borra el partido de otro", "fail", () => deleteDoc(doc(alu1, "partidos/pa2")));
 await t("alumno NO edita el partido de otro", "fail", () => updateDoc(doc(alu1, "partidos/pa2"), { nota: "x" }));
 await t("profesor borra un partido (moderación)", "ok", () => deleteDoc(doc(prof, "partidos/pa2")));
+
+// ---- feedback táctico del entrenador ----
+const publico = env.unauthenticatedContext().firestore();
+const arb = as("arbitro1");
+const feedbackOk = (uid, extra = {}) => ({
+  equipo: "A", jugador: 1, golpe: "Derecha", resultado: "winner", zona: "red-izq",
+  nota: "bien", puntoIdx: 0, setIdx: 0, marcador: "0-0", ts: Date.now(), creadoPor: uid, ...extra
+});
+await t("cualquiera lee el feedback del entrenador", "ok", () => getDocs(collection(publico, "arbitrajes/m1/feedback")));
+await t("visitante sin sesión NO crea feedback", "fail", () => addDoc(collection(publico, "arbitrajes/m1/feedback"), feedbackOk("x")));
+await t("visitante sin sesión NO borra feedback", "fail", () => deleteDoc(doc(publico, "arbitrajes/m1/feedback/viejo")));
+await t("entrenador anónimo guarda feedback válido", "ok", () => addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("anon-x")));
+await t("feedback sin zona se acepta", "ok", () => addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("anon-x", { zona: null, puntoIdx: null })));
+await t("entrenador anónimo NO guarda campos de más", "fail", () => addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("anon-x", { secreto: 1 })));
+await t("entrenador anónimo NO se hace pasar por otro", "fail", () => addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("otro")));
+await t("feedback con golpe inválido se rechaza", "fail", () => addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("anon-x", { golpe: "x" })));
+await t("entrenador anónimo NO escribe feedback de un partido inexistente", "fail", () => addDoc(collection(anon, "arbitrajes/no-existe/feedback"), feedbackOk("anon-x")));
+await t("nadie edita un feedback ya guardado", "fail", () => updateDoc(doc(anon, "arbitrajes/m1/feedback/viejo"), { nota: "x" }));
+await t("entrenador anónimo NO borra feedback de otro", "fail", () => deleteDoc(doc(anon, "arbitrajes/m1/feedback/viejo")));
+await t("alumno NO borra feedback", "fail", () => deleteDoc(doc(alu1, "arbitrajes/m1/feedback/viejo")));
+await t("entrenador anónimo borra SU feedback", "ok", async () => {
+  const ref = await addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("anon-x"));
+  await deleteDoc(ref);
+});
+await t("árbitro del partido borra feedback ajeno", "ok", async () => {
+  const ref = await addDoc(collection(anon, "arbitrajes/m1/feedback"), feedbackOk("anon-x"));
+  await deleteDoc(doc(arb, "arbitrajes/m1/feedback", ref.id));
+});
+await t("profesor borra feedback ajeno", "ok", () => deleteDoc(doc(prof, "arbitrajes/m1/feedback/viejo")));
 console.log(`\n${total - fallos}/${total} pasan` + (fallos ? `  ·  ${fallos} FALLAN` : ""));
 await env.cleanup();
 process.exit(fallos ? 1 : 0);

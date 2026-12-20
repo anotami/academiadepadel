@@ -1,12 +1,8 @@
-// Referencia del script que se le entregó a Gabriel para correr UNA VEZ
-// en su carpeta local de admin (junto a clave.json y set-admin.js), para
-// bloquear todas las pistas salvo X3, La Once y Top Padel La Molina en su
-// Firestore en vivo, con tarifa de 2 niveles (sin luz / con luz) en La Once
-// y tarifa fija de S/ 50 solo sábado y domingo en Top Padel.
-// No se ejecuta como parte del sitio — queda acá solo como registro.
-// OJO: es histórico. Hoy los costos NO van dentro de la pista (es pública):
-// viven en la colección costos_pistas (ver COSTOS_PISTAS_SEED en seed-data.js
-// y "Ocultar mis costos de cancha" en setup.html).
+// Referencia histórica del script que se corrió UNA VEZ en la carpeta local
+// de admin (junto a clave.json), para dejar habilitadas solo X3, La Once y
+// Top Padel La Molina y bloquear el resto.
+// No se ejecuta como parte del sitio. No incluye costos: esos viven solo en
+// Firestore (costos_pistas) y los lee el profesor.
 const { initializeApp, cert } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 
@@ -24,19 +20,15 @@ function grilla(dias, franjas, tarifa) {
 
 const X3 = {
   estadoPista: "Habilitada",
-  costoHoraSinLuz: 70,
-  costoHoraConLuz: 0,
   horario: "Lunes a Domingo, 7:30 – 18:00",
-  notas: "Costo fijo: S/ 70/hora (no juega de noche, no necesita luz).",
+  notas: "No se juega de noche.",
   disponibilidad: grilla(DIAS, ["6:00–8:00", "8:00–10:00", "10:00–12:00", "12:00–14:00", "14:00–16:00", "16:00–18:00"], "sin-luz")
 };
 
 const LA_ONCE = {
   estadoPista: "Habilitada",
-  costoHoraSinLuz: 80,
-  costoHoraConLuz: 100,
   horario: "Lunes a Viernes 6:00-8:00 y 16:00-23:00 · Sábado y domingo 6:00-22:00",
-  notas: "S/ 80/hora hasta las 18:00 (sin luz); desde las 18:00 sube a S/ 100/hora (con luz).",
+  notas: "",
   disponibilidad: [
     ...grilla(DIAS_SEMANA, ["6:00–8:00", "16:00–18:00"], "sin-luz"),
     ...grilla(DIAS_SEMANA, ["18:00–20:00", "20:00–22:00"], "con-luz"),
@@ -47,8 +39,6 @@ const LA_ONCE = {
 
 const TOP_PADEL = {
   estadoPista: "Habilitada",
-  costoHoraSinLuz: 50,
-  costoHoraConLuz: 0,
   horario: "Sábado y domingo, 8:00 – 20:00",
   precio: "",
   notas: "Solo sábados y domingos, de 8:00 a 20:00.",

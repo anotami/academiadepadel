@@ -1,8 +1,10 @@
 // Vista de entrenador: lectura en vivo del partido que lleva el árbitro +
 // registro propio de feedback táctico (golpe, resultado, zona, nota) por
 // punto, pensado para que cada pareja tenga su propia ventana/pestaña.
-// No requiere login — cualquiera con el link + código del partido puede
-// entrar, igual que el marcador en vivo (arbitro-vivo.html).
+// No muestra un login: con el link se ve el partido, igual que el marcador
+// en vivo. Para guardar o borrar, la página abre una sesión anónima de
+// Firebase (la misma de las reseñas) y deja creadoPor = ese uid, así un
+// tercero con el link no puede vaciar el historial.
 import {
   nombreEquipo, nombreJugador, labelsDePuntos, tiempoRelativo,
   SHOT_TYPES, POINT_OUTCOMES, COURT_ZONES, outcomeInfo
@@ -18,6 +20,8 @@ let feedbackList = [];
 let filtroSet = "todos"; // "todos" | 0 | 1 | 2
 let seleccion = { jugador: null, golpe: null, resultado: null, zona: null };
 let db, doc, onSnapshot, collection, addDoc, deleteDoc, query, orderBy;
+let auth, signInAnonymously, onAuthStateChanged;
+let sesionLista = null;
 let jugadoresConstruidos = false;
 
 function otro(t) { return t === "A" ? "B" : "A"; }
@@ -274,6 +278,31 @@ function renderFeedback() {
   });
 }
 
+function esperarAuth() {
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  return new Promise((resolve) => {
+    const unsub = onAuthStateChanged(auth, (user) => { unsub(); resolve(user || null); });
+  });
+}
+
+// No pisa una sesión ya abierta (profesor o árbitro en este navegador).
+function asegurarSesion() {
+  if (!sesionLista) {
+    sesionLista = (async () => {
+      try {
+        const ya = await esperarAuth();
+        if (ya) return ya;
+        const cred = await signInAnonymously(auth);
+        return cred.user;
+      } catch (e) {
+        sesionLista = null;
+        throw e;
+      }
+    })();
+  }
+  return sesionLista;
+}
+
 async function guardarTag() {
   const msg = $("entTagMsg");
   if (!seleccion.jugador || !seleccion.golpe || !seleccion.resultado) {
@@ -282,28 +311,31 @@ async function guardarTag() {
     return;
   }
   if (!matchId || !db) return;
+  const nota = $("entNota").value.trim().slice(0, 500);
   const m = matchData ? matchData.match : null;
   const puntos = m && m.puntos ? m.puntos : [];
   const ultimo = puntos.length ? puntos[puntos.length - 1] : null;
-  const entrada = {
-    equipo,
-    jugador: seleccion.jugador,
-    golpe: seleccion.golpe,
-    resultado: seleccion.resultado,
-    zona: seleccion.zona || null,
-    nota: $("entNota").value.trim(),
-    puntoIdx: ultimo ? ultimo.idx : null,
-    setIdx: ultimo ? ultimo.setIdx : (m ? m.sets.length : 0),
-    marcador: ultimo ? ultimo.marcador : "",
-    ts: Date.now()
-  };
   try {
     msg.className = "form-msg";
     msg.textContent = "Guardando…";
+    const user = await asegurarSesion();
+    const entrada = {
+      equipo,
+      jugador: seleccion.jugador,
+      golpe: seleccion.golpe,
+      resultado: seleccion.resultado,
+      zona: seleccion.zona || null,
+      nota,
+      puntoIdx: ultimo && Number.isInteger(ultimo.idx) ? ultimo.idx : null,
+      setIdx: ultimo ? ultimo.setIdx : (m ? m.sets.length : 0),
+      marcador: ultimo ? String(ultimo.marcador || "").slice(0, 200) : "",
+      ts: Date.now(),
+      creadoPor: user.uid
+    };
     await addDoc(collection(db, "arbitrajes", matchId, "feedback"), entrada);
+    limpiarSeleccion();
     msg.className = "form-msg ok";
     msg.textContent = "✓ Guardado";
-    limpiarSeleccion();
   } catch (e) {
     msg.className = "form-msg error";
     msg.textContent = "No se pudo guardar (revisá tu conexión).";
@@ -312,7 +344,14 @@ async function guardarTag() {
 
 async function borrarFeedback(id) {
   if (!confirm("¿Borrar este punto registrado?")) return;
-  try { await deleteDoc(doc(db, "arbitrajes", matchId, "feedback", id)); } catch (e) { /* sin conexión */ }
+  const msg = $("entTagMsg");
+  try {
+    await asegurarSesion();
+    await deleteDoc(doc(db, "arbitrajes", matchId, "feedback", id));
+  } catch (e) {
+    msg.className = "form-msg error";
+    msg.textContent = "No se pudo borrar. Solo se borra un punto cargado en este navegador; si es anterior, lo puede borrar el árbitro del partido o el profesor.";
+  }
 }
 
 // ---------------- Informe de devolución ----------------
@@ -386,6 +425,9 @@ function iniciarSuscripciones() {
       db = mod.db; doc = mod.doc; onSnapshot = mod.onSnapshot;
       collection = mod.collection; addDoc = mod.addDoc; deleteDoc = mod.deleteDoc;
       query = mod.query; orderBy = mod.orderBy;
+      auth = mod.auth; signInAnonymously = mod.signInAnonymously;
+      onAuthStateChanged = mod.onAuthStateChanged;
+      asegurarSesion().catch(() => { /* el guardado avisa si no hay sesión */ });
 
       onSnapshot(doc(db, "arbitrajes", matchId), (snap) => {
         if (!snap.exists()) { mostrarError(); return; }

@@ -330,7 +330,7 @@ document.getElementById("form-clase-dictada").addEventListener("submit", async (
 
 // Costos internos de cancha: viven en costos_pistas (solo el profesor los
 // lee), no dentro de la pista pública. Si una pista todavía los trae dentro
-// (datos viejos, antes de ocultarlos en setup.html) se usan como respaldo.
+// (datos viejos, de antes de separarlos de la pista pública) se usan como respaldo.
 let costosPistasCache = {};
 
 function costoSinLuzDePista(p) {
@@ -351,8 +351,8 @@ function costoHoraDeCancha(p, fecha, hora) {
 
 // Costo de cancha de cada clase: PRIVADO. Vive en costos_reservas/{reservaId}
 // (solo el profesor lo lee), no en la reserva, que sí puede ver el alumno.
-// Si una reserva vieja todavía lo trae adentro (antes de ocultarlo con la
-// herramienta de setup.html) se usa como respaldo.
+// Si una reserva vieja todavía lo trae adentro (de antes de separarlo)
+// se usa como respaldo.
 let costosReservasCache = {};
 
 function costoCanchaDe(r) {

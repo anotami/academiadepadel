@@ -47,7 +47,24 @@ El pedido original era `lectura... solo si request.auth != null`. Pero `arbitraj
 
 Se mantuvo la lectura pública (como está hoy) y se aplicó la parte de escritura que sí pedías: antes cualquier usuario logueado podía escribir en el partido de **otro** árbitro; ahora solo quien lo creó (`creadoPor == auth.uid`) puede actualizarlo o borrarlo.
 
-### c) `usuarios`, `reservas`, `paquetes` y `grupos`: cerrados (ya NO son de lectura abierta)
+### c) `arbitrajes/{id}/feedback`: se puede seguir anotando sin cuenta visible, pero ya no lo borra cualquiera
+
+La vista del entrenador (`arbitro-entrenador.html`) no muestra un login: con el link se ve el partido y se anotan golpes. Antes la subcolección `feedback` permitía **crear y borrar sin ninguna sesión**. Cualquiera que conociera el id del partido podía vaciar el historial o guardar documentos con cualquier forma.
+
+Ahora:
+
+- **Leer** sigue abierto, para que el historial se vea con el link.
+- **Crear** exige sesión (la página abre una sesión anónima, el mismo proveedor que las reseñas) y un documento con la forma exacta del formulario: pareja, jugador 1 o 2, golpe y resultado de las listas, nota de hasta 500 caracteres, y `creadoPor` igual al uid de esa sesión. El partido tiene que existir.
+- **Borrar** exige sesión y solo lo puede hacer quien lo cargó en ese navegador, el árbitro que creó el partido, o el profesor. Un visitante sin sesión no puede borrar.
+- **Editar** un feedback ya guardado no está permitido.
+
+Qué puede romperse al publicar estas reglas:
+
+1. Publicarlas **antes** de que el sitio nuevo esté en el aire: la vista del entrenador vieja guarda sin sesión y sin `creadoPor`, y Firestore va a rechazar el guardado y el borrado hasta que llegue el JavaScript nuevo. El marcador, el portal y las reservas no usan esta subcolección.
+2. Puntos guardados **antes** de este cambio (sin `creadoPor`) ya no los borra el entrenador desde el link. Los borra el árbitro de ese partido o el profesor.
+3. El proveedor **Anónimo** de Authentication tiene que seguir habilitado. Si se apaga, el entrenador ve el partido pero no puede guardar.
+
+### d) `usuarios`, `reservas`, `paquetes` y `grupos`: cerrados (ya NO son de lectura abierta)
 
 Antes cualquier persona con sesión (incluidos los visitantes anónimos de los formularios) podía leer todos los alumnos, todas las reservas y editar paquetes. Ahora:
 
@@ -83,6 +100,7 @@ No se agregó este código todavía porque necesita la site key, que solo se con
 
 - `resenas_canchas`: validación completa de campos (tipos, tamaños, rango de estrellas, sin campos extra), nada de update/delete.
 - `arbitrajes`: escritura/actualización/borrado restringidos al creador del partido.
+- `arbitrajes/feedback`: lectura pública; alta solo con sesión y campos validados; borrado solo de quien lo cargó, del árbitro del partido o del profesor.
 - `pistas`: lectura requiere login (ya era así).
 - `interesados_grupo`: lectura SOLO admin (acá sí hay datos personales — teléfono y correo — de gente que no tiene cuenta en el portal); cualquiera puede crear su propio registro, con validación completa de campos igual que `resenas_canchas`.
 - `turnos_grupales`: mismo patrón que `pistas` — lectura para cualquier logueado (incluye anónimos), escritura solo admin.

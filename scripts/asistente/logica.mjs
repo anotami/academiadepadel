@@ -21,7 +21,7 @@ const fechaValida = (f) => /^\d{4}-\d{2}-\d{2}$/.test(f || "") && !Number.isNaN(
 const fechaCorta = (f) => f.split("-").reverse().join("/");
 
 // Teléfono aceptable: celular peruano (9 dígitos, con o sin +51) o número internacional
-// en formato E.164 (+ código de país y 8 a 15 dígitos, ej. +1 626 825 6871). No todos los alumnos son peruanos.
+// en formato E.164 (+ código de país y 8 a 15 dígitos, ej. +1 202 555 0199). No todos los alumnos son peruanos.
 export const telefonoValido = (t) => !!normalizarTelefonoPeru(t) || /^\+[1-9]\d{7,14}$/.test(String(t ?? "").replace(/[\s().-]/g, ""));
 
 // ---------- Numeración de clases (C-0001) ----------
