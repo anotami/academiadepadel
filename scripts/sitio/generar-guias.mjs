@@ -49,7 +49,7 @@ for (const g of GUIAS) {
   const url = `${D}/guias/${g.slug}/`;
   const main = `  <section class="section sede-hero">
     <div class="container guia-cuerpo">
-      ${migas([["../../index.html", "Inicio"], ["../", "Guías"], [null, g.h1.split(":")[0]]])}
+      ${migas([["/", "Inicio"], ["../", "Guías"], [null, g.h1.split(":")[0]]])}
       <p class="eyebrow">Guía · ${esc(g.etiqueta)}</p>
       <h1>${esc(g.h1)}</h1>
       <p class="sede-lead">${esc(g.lead)}</p>
@@ -105,7 +105,7 @@ const tarjetas = [
 ];
 const idx = `  <section class="section sede-hero">
     <div class="container">
-      ${migas([["../index.html", "Inicio"], [null, "Guías"]])}
+      ${migas([["/", "Inicio"], [null, "Guías"]])}
       <p class="eyebrow">Aprendé pádel</p>
       <h1>Guías de pádel para aprender y entender el juego</h1>
       <p class="sede-lead">Guías escritas por Gabriel Pizarro, para empezar bien, practicar con criterio y entender las reglas. Sumamos una nueva cada semana.</p>

@@ -3,8 +3,9 @@ import { MARCA, waLink } from "./datos.mjs";
 export const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.gstatic.com https://*.googleapis.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.googleusercontent.com https://*.gstatic.com; connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://*.firebaseapp.com https://*.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'";
 // `up` = "../" por cada nivel de carpeta (p. ej. "../" para /guias/, "../../" para /guias/<guia>/).
-export function pagina({ up, slug, titulo, descripcion, og, grafo, main, volver = ["index.html", "← Volver al inicio"] }) {
+export function pagina({ up, slug, titulo, descripcion, og, grafo, main, volver = ["/", "← Volver al inicio"] }) {
   const url = `${MARCA.dominio}/${slug}`;
+  const hrefVolver = volver[0].startsWith("/") ? volver[0] : `${up}${volver[0]}`;
   return `<!DOCTYPE html>
 <html lang="es-PE">
 <head>
@@ -43,11 +44,11 @@ export function pagina({ up, slug, titulo, descripcion, og, grafo, main, volver 
 
 <header class="site-header" id="top">
   <div class="container header-inner">
-    <a href="${up}index.html" class="brand">
+    <a href="/" class="brand">
       <img src="${up}assets/img/logo.svg" alt="${MARCA.nombre}" class="brand-logo" width="36" height="36">
       <span>${MARCA.nombre}</span>
     </a>
-    <a href="${up}${volver[0]}" class="test-back-link">${volver[1]}</a>
+    <a href="${hrefVolver}" class="test-back-link">${volver[1]}</a>
   </div>
 </header>
 

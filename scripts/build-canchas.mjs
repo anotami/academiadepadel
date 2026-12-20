@@ -150,7 +150,7 @@ function buildIntro() {
         <h2>Cómo usar este directorio de canchas de pádel en Lima</h2>
         <p>
           Este directorio reúne ${total} clubes y canchas de pádel repartidos por Lima, además de
-          <a href="index.html">academiadepadel.pe</a>, donde dictamos las clases. Cada ficha trae la
+          <a href="/">academiadepadel.pe</a>, donde dictamos las clases. Cada ficha trae la
           dirección exacta, los días y horario de atención, una tarifa estimada por hora, el teléfono o
           WhatsApp del club y un enlace directo al mapa — toda información pública que reunimos para
           ahorrarte la búsqueda, no datos oficiales del club, así que confirma siempre precio y
@@ -311,7 +311,7 @@ ${JSON.stringify(breadcrumbLd)}
 
 <header class="site-header" id="top">
   <div class="container header-inner">
-    <a href="../index.html" class="brand">
+    <a href="/" class="brand">
       <img src="../assets/img/logo.svg" alt="academiadepadel.pe" class="brand-logo" width="36" height="36">
       <span>Academia de Pádel GP</span>
     </a>
@@ -322,7 +322,7 @@ ${JSON.stringify(breadcrumbLd)}
 <main id="main">
   <section class="section">
     <div class="container">
-      <p class="distrito-breadcrumb"><a href="../index.html">Inicio</a> › <a href="../canchas-padel-lima.html">Canchas de pádel en Lima</a> › ${esc(d.nombre)}</p>
+      <p class="distrito-breadcrumb"><a href="/">Inicio</a> › <a href="../canchas-padel-lima.html">Canchas de pádel en Lima</a> › ${esc(d.nombre)}</p>
       <p class="eyebrow eyebrow-center">Directorio por distrito</p>
       <h1 class="test-title" style="text-align:center;">Canchas de pádel en ${esc(d.nombre)}, Lima</h1>
       <p class="section-sub" style="text-align:center; max-width:720px; margin-left:auto; margin-right:auto;">
@@ -351,7 +351,7 @@ ${tarjetas}
           real directo con el club antes de ir, porque esta información es pública y puede cambiar. Si no
           encuentras cancha disponible en ${esc(d.nombre)}, el <a href="../canchas-padel-lima.html">directorio
           completo de Lima</a> tiene más de 30 opciones en otros distritos, y en
-          <a href="../index.html">academiadepadel.pe</a> dictamos clases de pádel para adolescentes y adultos,
+          <a href="/">academiadepadel.pe</a> dictamos clases de pádel para adolescentes y adultos,
           con clase de prueba y pala incluida.
         </p>
       </section>
