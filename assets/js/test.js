@@ -57,7 +57,7 @@
       argNames: "Iniciación · Principiante",
       plans: [
         { tag: "Recomendado", title: "¡Conociendo el Pádel!", text: "Jornada grupal para probar el pádel desde cero.", link: "jornada.html" },
-        { tag: "Siguiente paso", title: "Clínicas · Nivel inicial", text: "Sesiones temáticas de S/70 para afirmar tus primeros golpes.", link: "/#clinicas" }
+        { tag: "Siguiente paso", title: "Clínicas · Nivel inicial", text: "Sesiones temáticas de S/75 para afirmar tus primeros golpes.", link: "/#clinicas" }
       ],
       waText: "Hola, hice el test de nivel en la web y me salió nivel Iniciación ({score}/8), equivalente a 8ª–7ª en el sistema argentino. Quiero reservar mi clase de prueba / la jornada ¡Conociendo el Pádel!"
     },
@@ -88,7 +88,7 @@
       argRange: "4ª",
       argNames: "Intermedio alto",
       plans: [
-        { tag: "Recomendado", title: "Clínicas · Nivel intermedio", text: "Salida de pared, posicionamiento en pareja y bandeja, S/70 por sesión.", link: "/#clinicas" },
+        { tag: "Recomendado", title: "Clínicas · Nivel intermedio", text: "Salida de pared, posicionamiento en pareja y bandeja, S/75 por sesión.", link: "/#clinicas" },
         { tag: "Para consolidar", title: "Paquete 8 clases", text: "El mejor precio por clase para seguir subiendo de nivel.", link: "/#precios" }
       ],
       waText: "Hola, hice el test de nivel en la web y me salió nivel Consolidación ({score}/8), equivalente a 4ª en el sistema argentino. Quiero reservar mi clase de prueba / las clínicas de nivel intermedio y el paquete de 8 clases."
