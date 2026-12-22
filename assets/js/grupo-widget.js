@@ -61,6 +61,18 @@ if (wizard) {
   });
 }
 
+// Orden de la lista: lunes a domingo y, dentro del día, por hora de inicio.
+const DIAS_ORDEN = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
+function ordenTurno(t) {
+  const txt = `${t.horarioTexto || ""} ${t.nombre || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let dia = DIAS_ORDEN.findIndex((d) => txt.includes(d));
+  if (t.fecha) dia = (new Date(`${t.fecha}T12:00:00Z`).getUTCDay() + 6) % 7;
+  const m = (t.horarioTexto || "").toLowerCase().match(/(\d{1,2})(?::(\d{2})|\s*(?=[ap]\.?\s?m|hs|h\b|[–-]))/);
+  let hora = m ? Number(m[1]) * 60 + Number(m[2] || 0) : 0;
+  if (m && Number(m[1]) < 12 && /p\.?\s?m/i.test(t.horarioTexto) && !/a\.?\s?m/i.test(t.horarioTexto)) hora += 720;
+  return (dia < 0 ? 7 : dia) * 1440 + hora;
+}
+
 async function cargarTurnos() {
   try {
     const snap = await getDocs(query(collection(db, "turnos_grupales"), where("activo", "==", true)));
@@ -79,7 +91,7 @@ async function cargarTurnos() {
       .sort((a, b) => (a.fecha || "").localeCompare(b.fecha || ""));
     const turnos = clinicas.length ? [...regulares, clinicas[0]] : regulares;
     if (!turnos.length) return;
-    renderTurnos(turnos);
+    renderTurnos(turnos.sort((a, b) => ordenTurno(a) - ordenTurno(b)));
     wizard.hidden = false;
     if (fallback) fallback.hidden = true;
   } catch {
