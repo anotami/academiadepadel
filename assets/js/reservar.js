@@ -9,9 +9,13 @@
 // (por ejemplo "Sábado · Nivel Inicial · X3"). Un turno sin sede aparece
 // como "sede a coordinar".
 //
-// Por ahora la reserva va solo por WhatsApp: esta página no registra al
-// interesado ni descuenta el cupo (eso sigue haciéndolo el formulario del inicio).
-import { auth, db, onAuthStateChanged, signInAnonymously, collection, query, where, getDocs } from "./firebase-app.js?v=18";
+// Al tocar "Reservar por WhatsApp" se registra el interesado (interesados_grupo)
+// y se suma 1 a cupoUsado, igual que el formulario del inicio. Si la persona no
+// termina escribiendo, el lugar se libera a mano en el panel ("Ya ocupados").
+//
+// <html data-cupos="…"> expone los turnos cargados (solo datos públicos) para
+// que la tarea de historias pueda leerlos desde el navegador.
+import { auth, db, onAuthStateChanged, signInAnonymously, collection, query, where, getDocs, addDoc, updateDoc, doc, increment, serverTimestamp } from "./firebase-app.js?v=18";
 
 const L = window.L;
 const WA = "51957085531";
@@ -33,6 +37,8 @@ const SEDES = [
 ];
 const GEN = { id: "gen", cancha: { turf: ["#3c81d3", "#2b64ae"], marco: "#2a2d31", suelo: "#8f9496", piso: "concreto", techo: false } };
 const BY = Object.fromEntries(SEDES.map((s) => [s.id, s]));
+// Los textos de nivel son los que aceptan las reglas de interesados_grupo.
+const NIVEL_BD = { cero: "Nunca jugué pádel ni un deporte de raqueta", empiezo: "Ya jugué pádel algunas veces, pero recién estoy empezando", otro: "Jugué tenis, frontón u otro deporte de raqueta, pero nunca pádel" };
 const NIV = [
   { id: "cero", n: "Primera vez", s: "Nunca jugué pádel ni otro deporte de raqueta.", i: "ball" },
   { id: "empiezo", n: "Ya jugué, recién empiezo", s: "Algunas veces con amigos o en una clase suelta.", i: "pala" },
@@ -370,7 +376,35 @@ $("#fm").addEventListener("submit", (e) => e.preventDefault());
 $("#wa").addEventListener("click", (e) => {
   if ($("#wa").getAttribute("aria-disabled") === "true") { e.preventDefault(); ($("#nom").value.trim().length < 2 ? $("#nom") : $("#tel")).focus(); return; }
   $("#ok").hidden = false;
+  registrar();
 });
+
+const anotados = new Set();
+async function registrar() {
+  const t = turnoSel(), nombre = $("#nom").value.trim().slice(0, 60), whatsapp = $("#tel").value.trim().slice(0, 20);
+  if (!t) return;
+  const clave = `${t.id}|${whatsapp.replace(/\D/g, "")}`;
+  if (anotados.has(clave)) return;
+  anotados.add(clave);
+  try {
+    await addDoc(collection(db, "interesados_grupo"), {
+      nombre, whatsapp, email: "", nivel: NIVEL_BD[st.niv] || "",
+      turnoId: t.id, turnoNombre: t.nombre.slice(0, 100),
+      estado: "nuevo", creadoEn: serverTimestamp(), origen: "widget"
+    });
+  } catch {
+    anotados.delete(clave); // El mensaje de WhatsApp sale igual.
+    return;
+  }
+  if (!t.libres) return; // Lista de espera: no suma sobre el total.
+  try {
+    await updateDoc(doc(db, "turnos_grupales", t.id), { cupoUsado: increment(1) });
+    t.usado += 1;
+    t.libres -= 1;
+    publicar();
+    pintarChips();
+  } catch { /* el contador no frena la reserva */ }
+}
 $("#steps").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   const n = +b.dataset.s;
@@ -382,7 +416,12 @@ $("#steps").addEventListener("click", (e) => {
 mostrar(0);
 
 // ---- Cupos en vivo (turnos_grupales) ----
+function publicar() {
+  if (!TURNOS) return;
+  document.documentElement.dataset.cupos = JSON.stringify(TURNOS.map((t) => ({ sede: t.sede, dia: t.dow, inicio: t.ini, fin: t.fin, libres: t.libres, total: t.cap, nombre: t.nombre })));
+}
 function refrescar() {
+  publicar();
   pintarChips();
   if (!$("#s1").hidden) pintarHorarios();
 }

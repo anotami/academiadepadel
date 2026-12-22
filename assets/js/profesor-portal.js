@@ -3677,12 +3677,15 @@ document.getElementById("form-turno").addEventListener("submit", async (e) => {
   const fecha = document.getElementById("tg-fecha").value || null;
   const cupoTotal = Number(document.getElementById("tg-cupo").value) || 1;
   const tipo = document.getElementById("tg-tipo").value;
+  const sede = document.getElementById("tg-sede").value;
+  const cupoUsado = Math.min(cupoTotal, Math.max(0, Number(document.getElementById("tg-usado").value) || 0));
   try {
     await addDoc(collection(db, "turnos_grupales"), {
-      nombre, horarioTexto, fecha, cupoTotal, tipo, activo: true, cupoUsado: 0, creadoEn: serverTimestamp()
+      nombre, horarioTexto, fecha, sede, cupoTotal, tipo, activo: true, cupoUsado, creadoEn: serverTimestamp()
     });
     e.target.reset();
     document.getElementById("tg-cupo").value = 4;
+    document.getElementById("tg-usado").value = 0;
     msg.textContent = "Convocatoria agregada."; msg.className = "form-msg ok";
   } catch (err) {
     msg.textContent = "No se pudo agregar: " + err.message; msg.className = "form-msg error";
@@ -3783,6 +3786,8 @@ document.getElementById("form-interesado-manual").addEventListener("submit", asy
   }
 });
 
+const SEDES_TURNO = [["", "A coordinar"], ["x3", "Club adidas X3"], ["once", "La Once"], ["benavides", "Benavides"], ["molina", "Top Pádel La Molina"]];
+
 function renderTurnos() {
   const wrap = document.getElementById("lista-turnos");
   if (!turnosGrupalesCache.length) {
@@ -3792,16 +3797,18 @@ function renderTurnos() {
   wrap.innerHTML = "";
   turnosGrupalesCache.forEach((t) => {
     const interesados = interesadosGrupoCache.filter((i) => i.turnoId === t.id && i.estado !== "descartado");
-    const lleno = interesados.length >= t.cupoTotal;
+    const libres = Math.max(0, t.cupoTotal - (t.cupoUsado || 0));
+    const sedeTxt = (SEDES_TURNO.find(([id]) => id === (t.sede || "")) || SEDES_TURNO[0])[1];
     const fechaPasada = t.fecha && fechaYaPaso(t.fecha);
     const card = document.createElement("div");
     card.className = "court-card";
     card.innerHTML = `
       <h3>${escapeHtml(t.nombre)} ${t.tipo === "clinica-gratuita" ? '<span class="badge badge-pendiente">Clínica mensual</span>' : ""}</h3>
       ${t.fecha ? `<p class="court-meta"><strong>${formatearFechaLarga(t.fecha)}</strong>${fechaPasada ? ' <span class="badge badge-rechazada">Fecha pasada</span>' : ""}</p>` : ""}
-      <p class="court-meta">${escapeHtml(t.horarioTexto)}</p>
+      <p class="court-meta">${escapeHtml(t.horarioTexto)} · Sede: ${escapeHtml(sedeTxt)}</p>
       <p>
-        <span class="badge ${lleno ? "badge-pendiente" : "badge-confirmada"}">${interesados.length}/${t.cupoTotal} interesados</span>
+        <span class="badge ${libres ? "badge-confirmada" : "badge-pendiente"}">${libres ? `${libres} de ${t.cupoTotal} libres en la web` : "Lleno en la web"}</span>
+        <span class="badge">${interesados.length} anotados</span>
         <span class="badge ${t.activo ? "badge-confirmada" : "badge-rechazada"}">${t.activo ? "Abierto en la web" : "Cerrado"}</span>
       </p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
@@ -3812,8 +3819,10 @@ function renderTurnos() {
       <div class="form-grid" data-editar-form hidden style="margin:10px 0;">
         <div class="field"><label>Nombre</label><input type="text" data-campo="nombre" value="${escapeHtml(t.nombre)}"></div>
         <div class="field"><label>Horario</label><input type="text" data-campo="horarioTexto" value="${escapeHtml(t.horarioTexto)}"></div>
+        <div class="field"><label>Sede</label><select data-campo="sede">${SEDES_TURNO.map(([id, n]) => `<option value="${id}"${id === (t.sede || "") ? " selected" : ""}>${n}</option>`).join("")}</select></div>
         <div class="field"><label>Fecha puntual (opcional)</label><input type="date" data-campo="fecha" value="${t.fecha || ""}"></div>
-        <div class="field"><label>Cupos</label><input type="number" min="1" data-campo="cupoTotal" value="${t.cupoTotal}"></div>
+        <div class="field"><label>Cupos totales</label><input type="number" min="1" data-campo="cupoTotal" value="${t.cupoTotal}"></div>
+        <div class="field"><label>Ya ocupados</label><input type="number" min="0" data-campo="cupoUsado" value="${t.cupoUsado || 0}"></div>
         <button class="btn btn-primary btn-small" type="button" data-guardar-turno>Guardar</button>
       </div>
       <p class="form-msg"></p>`;
@@ -3829,8 +3838,10 @@ function renderTurnos() {
       const horarioTexto = form.querySelector('[data-campo="horarioTexto"]').value.trim();
       const fecha = form.querySelector('[data-campo="fecha"]').value || null;
       const cupoTotal = Number(form.querySelector('[data-campo="cupoTotal"]').value) || 1;
+      const sede = form.querySelector('[data-campo="sede"]').value;
+      const cupoUsado = Math.min(cupoTotal, Math.max(0, Number(form.querySelector('[data-campo="cupoUsado"]').value) || 0));
       try {
-        await updateDoc(doc(db, "turnos_grupales", t.id), { nombre, horarioTexto, fecha, cupoTotal });
+        await updateDoc(doc(db, "turnos_grupales", t.id), { nombre, horarioTexto, fecha, sede, cupoTotal, cupoUsado });
         msg.textContent = "Guardado."; msg.className = "form-msg ok";
       } catch (err) { msg.textContent = "No se pudo guardar: " + err.message; msg.className = "form-msg error"; }
     });
