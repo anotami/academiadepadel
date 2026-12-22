@@ -6,7 +6,7 @@ import {
   doc, getDoc, updateDoc, addDoc, deleteDoc, collection, query, where, getDocs,
   serverTimestamp, increment
 } from "./firebase-app.js?v=18";
-import { DISTRITOS_COMUNIDAD, normalizarTelefonoPeru, formatearFechaLarga } from "./portal-common.js?v=32";
+import { DISTRITOS_COMUNIDAD, normalizarTelefonoPeru, formatearFechaLarga, hoyLima } from "./portal-common.js?v=32";
 
 const WHATSAPP_NUMBER = "51957085531";
 const $ = (id) => document.getElementById(id);
@@ -31,7 +31,16 @@ async function cargarJornada() {
   if (idDeLaUrl) {
     const snap = await getDoc(doc(db, "jornadas", idDeLaUrl));
     if (snap.exists()) {
-      jornada = { id: snap.id, ...snap.data() };
+      const j = { id: snap.id, ...snap.data() };
+      // Un link viejo (por ejemplo de una historia) a una jornada que ya pasó
+      // no la muestra como abierta.
+      if (j.fecha && j.fecha < hoyLima()) {
+        $("jorCargando").hidden = true;
+        $("jorSinJornada").querySelector("h2").textContent = "Esta jornada ya pasó";
+        $("jorSinJornada").hidden = false;
+        return;
+      }
+      jornada = j;
       renderJornada();
       $("jorCargando").hidden = true;
       $("jorInfoCard").hidden = false;
@@ -46,7 +55,17 @@ async function cargarJornada() {
     $("jorSinJornada").hidden = false;
     return;
   }
-  const todas = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  // Solo jornadas de hoy en adelante: una que ya pasó y quedó marcada como
+  // activa en el panel no se muestra como abierta.
+  const hoy = hoyLima();
+  const todas = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((j) => (j.fecha || "") >= hoy)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  if (!todas.length) {
+    $("jorCargando").hidden = true;
+    $("jorSinJornada").hidden = false;
+    return;
+  }
   jornada = todas[0];
   renderJornada();
   $("jorCargando").hidden = true;

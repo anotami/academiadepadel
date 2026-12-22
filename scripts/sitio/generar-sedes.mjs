@@ -16,8 +16,8 @@ const tieneCompletar = (s) => JSON.stringify(s).includes("[COMPLETAR");
 function preguntas(s) {
   const q = [];
   if (!s.horarios.includes("[COMPLETAR")) q.push([`¿Qué horarios tienen las clases en ${s.nombre}?`, `${s.horarios} Coordinamos el día y la hora exacta con vos por WhatsApp, según el programa y la disponibilidad de la pista.`]);
-  q.push(["¿Cómo reservo mi clase de prueba?", `Escribinos por WhatsApp al ${MARCA.telefono}, contanos tu nivel y en qué sede querés entrenar, y coordinamos el horario con vos.`]);
-  q.push(["¿Qué necesito llevar?", "Ropa deportiva y zapatillas cómodas. Si no tenés pala, coordinamos el préstamo de equipo para tu clase de prueba."]);
+  q.push(["¿Cómo reservo mi primera clase?", `Escribinos por WhatsApp al ${MARCA.telefono}, contanos tu nivel y en qué sede querés entrenar, y coordinamos el horario con vos.`]);
+  q.push(["¿Qué necesito llevar?", "Ropa deportiva y zapatillas cómodas. Si no tenés pala, coordinamos el préstamo de equipo para tus primeras clases."]);
   q.push([`¿Quién paga la pista en ${s.nombre}?`, s.costo === "incluido"
     ? "En esta sede la tarifa de tus clases cubre el 100% de la pista. Todos los planes incluyen el alquiler de la pista y la iluminación."
     : "Si la tarifa de alquiler de la pista supera los S/ 60 por hora, la diferencia corre por tu cuenta. Siempre te avisamos el monto exacto antes de dejarte agendado."]);
@@ -40,7 +40,7 @@ function jsonld(s) {
 }
 
 function pagina(s) {
-  const wa = waLink(`Hola, quiero reservar una clase de prueba en ${s.nombre}`);
+  const wa = waLink(`Hola, quiero reservar una clase en ${s.nombre}`);
   const mapa = encodeURIComponent(`${s.nombre}, ${s.direccion}, Lima`);
   const pendiente = tieneCompletar(s);
   const foto = s.foto ? `<picture><source srcset="../../assets/img/${s.foto}.webp" type="image/webp"><img src="../../assets/img/${s.foto}.jpg" alt="${esc(s.fotoAlt)}" width="800" height="480" fetchpriority="high"></picture>` : "";
@@ -99,7 +99,7 @@ ${pendiente ? '<meta name="robots" content="noindex">\n' : ""}
         <h1>${esc(s.h1)}</h1>
         <p class="sede-lead">${esc(s.intro)}</p>
         <div class="sede-cta">
-          <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${wa}">Reservá tu clase de prueba</a>
+          <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${wa}">Reservá tu clase</a>
           <a class="btn btn-outline" href="../../disponibilidad.html">Contanos tu disponibilidad</a>
         </div>
       </div>

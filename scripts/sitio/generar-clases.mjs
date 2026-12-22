@@ -79,7 +79,7 @@ function pagina(c) {
       <h1>${esc(c.h1)}</h1>
       <p class="sede-lead">${esc(c.lead)}</p>
       <div class="sede-cta">
-        <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink(c.wa)}">Reservá tu clase de prueba</a>
+        <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink(c.wa)}">Reservá tu clase</a>
 ${c.test ? '        <a class="btn btn-outline" href="../../test.html">Hacé el test de nivel</a>' : '        <a class="btn btn-outline" href="../../disponibilidad.html">Contanos tu disponibilidad</a>'}
       </div>
     </div>
@@ -113,7 +113,7 @@ ${c.pasos.map((p) => `          <li>${esc(p)}</li>`).join("\n")}
       </div>
       <div class="card">
         <h2>Qué llevar</h2>
-        <p>Ropa deportiva y zapatillas cómodas. Si no tenés pala, te la prestamos sin costo extra durante tus primeras clases: no necesitás comprar nada para tu clase de prueba.</p>
+        <p>Ropa deportiva y zapatillas cómodas. Si no tenés pala, te la prestamos sin costo extra durante tus primeras clases: no necesitás comprar nada para empezar.</p>
         <p><a href="/#precios">Ver planes y tarifas →</a></p>
       </div>
     </div>

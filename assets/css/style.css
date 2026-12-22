@@ -511,6 +511,10 @@ h1 .hl {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
+/* La foto va dentro de <picture>: así el <img> queda como elemento de la grilla
+   y en celular sale arriba y centrada. Sin esto, el link de abajo se le montaba encima. */
+.metodologia-inner picture { display: contents; }
+.metodologia-inner + .test-prompt { margin-top: 28px; }
 .levels {
   display: flex;
   flex-direction: column;

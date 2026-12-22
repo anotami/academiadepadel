@@ -135,7 +135,7 @@ const gab = { slug: "sobre-gabriel", titulo: "Gabriel Pizarro, profesor de páde
         <h1>Soy Gabriel Pizarro, profesor de pádel en Lima</h1>
         <p class="sede-lead">Jugué mucho pádel en mi adolescencia y lo seguí jugando de grande: nunca lo dejé. Hoy enseño en grupos pequeños, para que cada alumno se vaya de la clase con algo de valor.</p>
         <div class="sede-cta">
-          <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola Gabriel, quiero reservar una clase de prueba")}">Reservá tu clase de prueba</a>
+          <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola Gabriel, quiero reservar una clase")}">Reservá tu clase</a>
           <a class="btn btn-outline" href="/#programas">Ver los programas</a>
         </div>
       </div>
