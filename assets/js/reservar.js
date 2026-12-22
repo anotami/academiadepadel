@@ -1,4 +1,5 @@
-// Reserva por sede (reservar.html). Página en prueba.
+// Reserva por sede, arriba de la página principal (index.html, sección #agenda).
+// Pasos: sede → precio → horario y disponibilidad → datos → WhatsApp.
 //
 // De dónde salen los cupos: se leen en vivo de turnos_grupales, la misma
 // colección que usa el widget del inicio y que se administra desde
@@ -9,9 +10,16 @@
 // (por ejemplo "Sábado · Nivel Inicial · X3"). Un turno sin sede aparece
 // como "sede a coordinar".
 //
-// Por ahora la reserva va solo por WhatsApp: esta página no registra al
-// interesado ni descuenta el cupo (eso sigue haciéndolo el formulario del inicio).
-import { auth, db, onAuthStateChanged, signInAnonymously, collection, query, where, getDocs } from "./firebase-app.js?v=18";
+// Al tocar "Reservar por WhatsApp" se registra el interesado (interesados_grupo)
+// y se suma 1 a cupoUsado, igual que el formulario del inicio. Si la persona no
+// termina escribiendo, el lugar se libera a mano en el panel ("Ya ocupados").
+//
+// <html data-cupos="…"> expone los turnos cargados (solo datos públicos) para
+// que la tarea de historias pueda leerlos desde el navegador.
+import { auth, db, onAuthStateChanged, signInAnonymously, collection, query, where, getDocs, addDoc, updateDoc, doc, increment, serverTimestamp } from "./firebase-app.js?v=18";
+import { DIAS as DIAS_GRILLA, FRANJAS, construirGrillaDisponibilidad } from "./portal-common.js?v=32";
+import { registrarReferidoSiHay, adoptarCodigoManual } from "./referidos-registro.js?v=2";
+import { textoRef } from "./referidos-config.js?v=1";
 
 const L = window.L;
 const WA = "51957085531";
@@ -33,15 +41,11 @@ const SEDES = [
 ];
 const GEN = { id: "gen", cancha: { turf: ["#3c81d3", "#2b64ae"], marco: "#2a2d31", suelo: "#8f9496", piso: "concreto", techo: false } };
 const BY = Object.fromEntries(SEDES.map((s) => [s.id, s]));
-const NIV = [
-  { id: "cero", n: "Primera vez", s: "Nunca jugué pádel ni otro deporte de raqueta.", i: "ball" },
-  { id: "empiezo", n: "Ya jugué, recién empiezo", s: "Algunas veces con amigos o en una clase suelta.", i: "pala" },
-  { id: "otro", n: "Vengo de otro deporte", s: "Tenis, frontón u otro de raqueta, pero nunca pádel.", i: "raq" }
-];
-const ICO = {
-  ball: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#c8e94c"/><path d="M11 14c7 4.5 7 15.5 0 20M37 14c-7 4.5-7 15.5 0 20" stroke="#fff" stroke-width="2.4" fill="none"/></svg>',
-  pala: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c9 0 14 6.5 14 14.5 0 9-5.6 14.6-11 16.6V44h-6v-9.9C15.6 32.1 10 26.5 10 17.5 10 9.5 15 3 24 3z" fill="currentColor"/><g fill="#c8e94c"><circle cx="19" cy="13" r="1.9"/><circle cx="24" cy="11" r="1.9"/><circle cx="29" cy="13" r="1.9"/><circle cx="21" cy="19" r="1.9"/><circle cx="27" cy="19" r="1.9"/><circle cx="24" cy="25" r="1.9"/></g></svg>',
-  raq: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="16" rx="11" ry="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M15 10h18M13.5 16h21M15 22h18M19 4.5v23M24 3v26M29 4.5v23" stroke="currentColor" stroke-width="1" opacity=".55"/><path d="M22 29h4l1.2 15h-6.4z" fill="currentColor"/></svg>'
+// Precios: los mismos de la tabla "Planes y Tarifas" de index.html.
+const PLANES = {
+  grupo: { n: "Grupo", s: "3 o 4 alumnos", u: "por persona", p: [["Clase suelta", 75, ""], ["4 clases", 260, "S/ 65 por clase"], ["8 clases", 480, "S/ 60 por clase"]] },
+  duo: { n: "Dúo", s: "2 alumnos", u: "por persona", p: [["Clase suelta", 90, ""], ["4 clases", 320, "S/ 80 por clase"], ["8 clases", 600, "S/ 75 por clase"]] },
+  part: { n: "Particular", s: "1 a 1", u: "en total", p: [["Clase suelta", 120, ""], ["4 clases", 460, "S/ 115 por clase"], ["8 clases", 880, "S/ 110 por clase"]] }
 };
 const DIAS = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
 const DL = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -212,7 +216,16 @@ function mini(t, vos) {
 // ---- Estado ----
 let TURNOS = null;
 let ERR = false;
-const st = { sede: null, turno: null, niv: null };
+const st = { sede: null, turno: null, fmt: "grupo", plan: null };
+let autoCelda = null; // bloque que se marcó solo al elegir un turno
+const grilla = construirGrillaDisponibilidad($("#disp"));
+const plan = () => (st.plan == null ? null : { f: PLANES[st.fmt], p: PLANES[st.fmt].p[st.plan] });
+const planTxt = () => { const x = plan(); return x ? `${x.f.n} (${x.f.s}) · ${x.p[0]} · S/ ${x.p[1]} ${x.f.u}` : ""; };
+const dispTxt = () => {
+  const porDia = new Map();
+  grilla.obtenerSeleccion().forEach((d) => porDia.set(d.dia, [...(porDia.get(d.dia) || []), d.franja]));
+  return DIAS_GRILLA.filter((d) => porDia.has(d)).map((d) => `${d} ${porDia.get(d).join(", ")}`).join("; ");
+};
 const sede = () => BY[st.sede];
 const turnoSel = () => (TURNOS && st.turno ? TURNOS.find((t) => t.id === st.turno) : null);
 
@@ -262,15 +275,21 @@ function setModo(m) {
 }
 
 // ---- Pasos ----
-function puede(n) { return n === 0 || (n === 1 && !!st.sede) || (n === 2 && !!turnoSel()) || (n === 3 && !!turnoSel() && !!st.niv); }
-function mostrar(n) {
-  ["#s0", "#s1", "#s2", "#s3"].forEach((q, i) => { $(q).hidden = i !== n; });
+const listo = () => !!st.sede && !!plan() && grilla.obtenerSeleccion().length > 0;
+function puede(n) { return n === 0 || (n === 1 && !!st.sede) || (n === 2 && !!st.sede && !!plan()) || (n === 3 && listo()); }
+let paso = 0;
+function marcarPasos() {
   document.querySelectorAll("#steps button").forEach((b) => {
     const i = +b.dataset.s;
-    if (i === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    if (i === paso) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     b.disabled = !puede(i);
     b.classList.toggle("done", puede(i));
   });
+}
+function mostrar(n) {
+  paso = n;
+  ["#s0", "#s1", "#s2", "#s3"].forEach((q, i) => { $(q).hidden = i !== n; });
+  marcarPasos();
   if (n === 0) setTimeout(() => mapa.invalidateSize(), 0);
 }
 function arriba() { $("#flow").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }
@@ -289,7 +308,7 @@ function elegir(id, scroll) {
   $("#sdA").textContent = s.a;
   $("#sdT").textContent = s.t;
   $("#sdG").href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${s.n}, ${s.a}, Lima`);
-  $("#goH").textContent = "Ver horarios en " + s.c;
+  $("#goH").textContent = "Ver precios en " + s.c;
   $("#sd").hidden = false;
   $("#seg").hidden = false;
   mostrar(0);
@@ -305,47 +324,69 @@ function tarjeta(t) {
   const sub = t.nombre !== titulo(t) ? `<span>${esc(t.nombre)}</span>` : "";
   return `<button type="button" class="slot${lib ? "" : " full"}" data-t="${esc(t.id)}" aria-pressed="${on}">${mini(t, on)}<div><b>${esc(titulo(t))}</b>${sub}<em>${cupo}</em>${prox}</div></button>`;
 }
+function pintarPrecios() {
+  const s = sede(), f = PLANES[st.fmt];
+  $("#s1t").textContent = "¿Cuánto sale en " + s.c + "?";
+  $("#fmt").innerHTML = Object.entries(PLANES).map(([id, x]) => `<button type="button" data-f="${id}" aria-pressed="${st.fmt === id}">${x.n}<small>${x.s}</small></button>`).join("");
+  $("#precios-rs").innerHTML = f.p.map(([n, precio, detalle], i) => `<button type="button" class="precio" data-p="${i}" aria-pressed="${st.plan === i}"><b>${n}</b><strong>S/ ${precio}</strong><span>${detalle ? detalle + " · " : ""}${f.u}</span></button>`).join("");
+  const notas = [s.id === "x3" ? "La tarifa incluye la pista y la luz." : "Si la pista pasa los S/ 60 por hora, la diferencia la pagás vos. Te avisamos antes de confirmar."];
+  if (st.fmt === "grupo") notas.push("Con 2 inscritos la clase arranca igual, con tarifa dúo hasta que se sume un tercero.");
+  if (st.fmt === "part") notas.push("Los paquetes particulares con descuento son de lunes a viernes, de 6 am a 5 pm.");
+  $("#notas").innerHTML = notas.map((t) => `<li>${t}</li>`).join("");
+}
 function pintarHorarios() {
-  const s = sede();
-  $("#s1t").textContent = "Horarios en " + s.c;
-  const box = $("#slots");
-  if (ERR) { box.innerHTML = '<p class="aviso">No pudimos cargar los horarios. Escribinos por WhatsApp y te pasamos los turnos abiertos.</p>'; }
-  else if (!TURNOS) { box.innerHTML = '<p class="aviso">Cargando horarios…</p>'; }
+  const s = sede(), box = $("#slots");
+  $("#s2t").textContent = "¿Cuándo podés ir a " + s.c + "?";
+  $("#turnosBox").hidden = st.fmt === "part";
+  if (ERR) box.innerHTML = '<p class="aviso">No pudimos cargar los grupos. Marcá tu disponibilidad y te escribimos.</p>';
+  else if (!TURNOS) box.innerHTML = '<p class="aviso">Cargando horarios…</p>';
   else {
     const mios = TURNOS.filter((t) => t.sede === s.id).sort(orden);
     const otros = TURNOS.filter((t) => !t.sede).sort(orden);
-    let h = DESDE ? `<p class="aviso">Las clases vuelven el ${DL[new Date(HOY + DESDE * 864e5).getUTCDay()]} ${REINICIO[2]}/${REINICIO[1]}: las fechas de abajo ya cuentan desde ese día.</p>` : "";
-    h += mios.length ? mios.map(tarjeta).join("") : `<p class="aviso">Todavía no hay turnos publicados en ${esc(s.c)}.</p>`;
-    if (otros.length) h += `<h3 class="sub">Turnos abiertos con sede a coordinar</h3>${otros.map(tarjeta).join("")}`;
+    let h = mios.length ? mios.map(tarjeta).join("") : `<p class="aviso">Todavía no hay grupos abiertos en ${esc(s.c)}. Marcá cuándo podés y armamos uno.</p>`;
+    if (otros.length) h += `<h3 class="sub">Grupos con sede a coordinar</h3>${otros.map(tarjeta).join("")}`;
     box.innerHTML = h;
   }
-  $("#goN").disabled = !turnoSel();
+  seguir();
 }
-function pintarNivel() {
-  $("#lv").innerHTML = NIV.map((v) => `<button type="button" class="opt" data-v="${v.id}" aria-pressed="${st.niv === v.id}">${ICO[v.i]}<div><b>${v.n}</b><span>${v.s}</span></div></button>`).join("");
+function seguir() {
+  const ok = grilla.obtenerSeleccion().length > 0;
+  $("#goD").disabled = !ok;
+  $("#hintD").hidden = ok;
+  marcarPasos();
+}
+// Marca en la grilla el bloque del turno elegido (y saca el que se había marcado solo).
+function marcarTurno(t) {
+  if (autoCelda && autoCelda.classList.contains("on")) autoCelda.click();
+  autoCelda = null;
+  if (!t || t.dow < 0 || t.ini == null) return;
+  const franja = FRANJAS[Math.floor((t.ini / 60 - 6) / 2)];
+  const celda = franja && $("#disp").querySelector(`.disp-toggle[data-dia="${DIAS_GRILLA[(t.dow + 6) % 7]}"][data-franja="${franja}"]`);
+  if (celda && !celda.classList.contains("on")) { celda.click(); autoCelda = celda; }
 }
 function pintarDatos() {
-  const s = sede(), t = turnoSel(), v = NIV.find((x) => x.id === st.niv);
-  if (!t) return;
-  const lugar = t.sede ? BY[t.sede].n : `${s.n} (a confirmar)`;
-  $("#tk").innerHTML = `<dl><div><dt>Sede</dt><dd>${esc(lugar)}</dd></div><div><dt>Turno</dt><dd>${esc(titulo(t))}</dd></div>${t.prox ? `<div><dt>Primera clase</dt><dd>${esc(fechaTxt(t.prox))}</dd></div>` : ""}<div><dt>Tu nivel</dt><dd>${v ? esc(v.n) : "Sin elegir"}</dd></div></dl>${mini(t, true)}`;
+  const s = sede(), t = turnoSel();
+  const lugar = t && t.sede ? BY[t.sede].n : s.n;
+  const fila = (k, v) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`;
+  $("#tk").innerHTML = `<dl>${fila("Sede", lugar)}${fila("Plan", planTxt())}${t ? fila("Turno", titulo(t)) : ""}${t && t.prox ? fila("Primera clase", fechaTxt(t.prox)) : ""}${fila("Podés", dispTxt())}</dl>`
+    + (t ? mini(t, true) : `<svg viewBox="0 0 276 156" aria-hidden="true"><g transform="translate(0 156) rotate(-90)"><use href="#ct-${s.id}" width="156" height="276"/></g></svg>`);
   actualizar();
 }
 function mensaje(nom, tel) {
-  const s = sede(), t = turnoSel(), v = NIV.find((x) => x.id === st.niv);
-  const lugar = t.sede ? BY[t.sede] : s;
-  const l = ["Hola, quiero anotarme en un turno:", `• Sede: ${lugar.n} (${lugar.a})${t.sede ? "" : ", si se puede ahí"}`,
-    `• Turno: ${t.nombre}${t.horarioTexto && t.horarioTexto !== t.nombre ? ` (${t.horarioTexto})` : ""}`];
-  if (t.prox) l.push(`• Primera clase: ${fechaTxt(t.prox)}`);
-  l.push(`• Mi nivel: ${v ? v.n.toLowerCase() : "sin elegir"}`);
+  const s = sede(), t = turnoSel();
+  const lugar = t && t.sede ? BY[t.sede] : s;
+  const l = ["Hola Gabo, quiero reservar:", `• Sede: ${lugar.n} (${lugar.a})`, `• Plan: ${planTxt()}`];
+  if (t) l.push(`• Grupo: ${t.nombre} (${t.horarioTexto})${t.prox ? ", desde el " + fechaTxt(t.prox) : ""}`);
+  l.push(`• Puedo: ${dispTxt()}`);
+  l.push(`• Mi nivel: ${$("#niv").selectedOptions[0].textContent.toLowerCase()}`);
   l.push(`• Pala: ${$("#pala").checked ? "necesito que me presten una" : "llevo la mía"}`);
-  if (!t.libres) l.push("• El turno figura lleno: me anoto en espera");
+  if (t && !t.libres) l.push("• El grupo figura lleno: me anoto en espera");
   l.push(`Soy ${nom}, mi WhatsApp es ${tel}.`);
-  return l.join("\n");
+  return l.join("\n") + textoRef();
 }
 function actualizar() {
-  const t = turnoSel(), nom = $("#nom").value.trim(), tel = $("#tel").value.trim();
-  const ok = !!t && nom.length > 1 && tel.replace(/\D/g, "").length >= 9;
+  const nom = $("#nom").value.trim(), tel = $("#tel").value.trim();
+  const ok = listo() && nom.length > 1 && tel.replace(/\D/g, "").length >= 9 && !!$("#niv").value;
   const a = $("#wa");
   a.href = ok ? `https://wa.me/${WA}?text=${encodeURIComponent(mensaje(nom, tel))}` : "#";
   a.setAttribute("aria-disabled", String(!ok));
@@ -356,35 +397,98 @@ function actualizar() {
 // ---- Eventos ----
 $("#club").addEventListener("click", (e) => { const b = e.target.closest(".ct"); if (b) elegir(b.dataset.id, true); });
 $("#seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setModo(b.dataset.m); });
-$("#goH").addEventListener("click", () => { pintarHorarios(); mostrar(1); arriba(); });
-$("#slots").addEventListener("click", (e) => { const b = e.target.closest(".slot"); if (!b) return; st.turno = b.dataset.t; pintarHorarios(); mostrar(1); });
-$("#goN").addEventListener("click", () => { pintarNivel(); mostrar(2); arriba(); });
-$("#lv").addEventListener("click", (e) => {
-  const b = e.target.closest(".opt"); if (!b) return;
-  st.niv = b.dataset.v;
-  pintarNivel();
-  setTimeout(() => { pintarDatos(); mostrar(3); arriba(); }, reduce ? 0 : 220);
+$("#goH").addEventListener("click", () => { pintarPrecios(); mostrar(1); arriba(); });
+$("#fmt").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  st.fmt = b.dataset.f; st.plan = null;
+  if (st.fmt === "part") { st.turno = null; marcarTurno(null); }
+  pintarPrecios(); marcarPasos();
 });
+$("#precios-rs").addEventListener("click", (e) => {
+  const b = e.target.closest(".precio"); if (!b) return;
+  st.plan = +b.dataset.p;
+  pintarPrecios();
+  setTimeout(() => { pintarHorarios(); mostrar(2); arriba(); }, reduce ? 0 : 220);
+});
+$("#slots").addEventListener("click", (e) => {
+  const b = e.target.closest(".slot"); if (!b) return;
+  st.turno = st.turno === b.dataset.t ? null : b.dataset.t;
+  marcarTurno(turnoSel());
+  pintarHorarios();
+});
+$("#disp").addEventListener("click", (e) => { if (e.target.closest(".disp-toggle")) seguir(); });
+$("#goD").addEventListener("click", () => { pintarDatos(); mostrar(3); arriba(); });
 $("#fm").addEventListener("input", actualizar);
+$("#fm").addEventListener("change", actualizar);
 $("#fm").addEventListener("submit", (e) => e.preventDefault());
-$("#wa").addEventListener("click", (e) => {
-  if ($("#wa").getAttribute("aria-disabled") === "true") { e.preventDefault(); ($("#nom").value.trim().length < 2 ? $("#nom") : $("#tel")).focus(); return; }
-  $("#ok").hidden = false;
+$("#cod").addEventListener("change", async () => {
+  const m = $("#codMsg"), v = $("#cod").value.trim();
+  const r = v ? await adoptarCodigoManual(v) : "vacio";
+  m.hidden = r !== "invalido" && r !== "ok";
+  m.textContent = r === "ok" ? "Código aplicado: 10% en tu primer paquete." : "Ese código no existe. Revisalo o dejalo en blanco.";
+  actualizar();
 });
+$("#wa").addEventListener("click", (e) => {
+  if ($("#wa").getAttribute("aria-disabled") === "true") {
+    e.preventDefault();
+    ($("#nom").value.trim().length < 2 ? $("#nom") : $("#tel").value.replace(/\D/g, "").length < 9 ? $("#tel") : $("#niv")).focus();
+    return;
+  }
+  $("#ok").hidden = false;
+  if (typeof gtag === "function") gtag("event", "grupo_interes", { nivel: $("#niv").value, turno: turnoSel()?.nombre || "sin turno" });
+  registrar();
+});
+
+const anotados = new Set();
+async function registrar() {
+  const t = turnoSel(), s = sede(), nombre = $("#nom").value.trim().slice(0, 60), whatsapp = $("#tel").value.trim().slice(0, 20);
+  const clave = `${t ? t.id : s.id}|${whatsapp.replace(/\D/g, "")}`;
+  if (anotados.has(clave)) return;
+  anotados.add(clave);
+  try {
+    await addDoc(collection(db, "interesados_grupo"), {
+      nombre, whatsapp, email: "", nivel: $("#niv").value,
+      turnoId: t ? t.id : "", turnoNombre: t ? t.nombre.slice(0, 100) : "",
+      disponibilidad: grilla.obtenerSeleccion(), canchaInteresada: `${s.n} — ${s.d}`.slice(0, 100),
+      notas: `Plan: ${planTxt()}`, estado: "nuevo", origen: "widget", creadoEn: serverTimestamp()
+    });
+  } catch {
+    anotados.delete(clave); // El mensaje de WhatsApp sale igual.
+    return;
+  }
+  try { await registrarReferidoSiHay({ nombre, whatsapp, origen: "widget" }); } catch { /* el referido no frena la reserva */ }
+  if (!t || !t.libres) return; // Sin turno o en espera: no descuenta lugar.
+  try {
+    await updateDoc(doc(db, "turnos_grupales", t.id), { cupoUsado: increment(1) });
+    t.usado += 1;
+    t.libres -= 1;
+    publicar();
+    pintarChips();
+  } catch { /* el contador no frena la reserva */ }
+}
 $("#steps").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b || b.disabled) return;
   const n = +b.dataset.s;
   if (n === 0) { mostrar(0); if (st.sede) setTimeout(() => mapa.flyTo(sede().ll, 16, { duration: reduce ? 0 : 0.6 }), 0); }
-  else if (n === 1) { pintarHorarios(); mostrar(1); }
-  else if (n === 2) { pintarNivel(); mostrar(2); }
+  else if (n === 1) { pintarPrecios(); mostrar(1); }
+  else if (n === 2) { pintarHorarios(); mostrar(2); }
   else { pintarDatos(); mostrar(3); }
 });
 mostrar(0);
+if (DESDE) {
+  $("#vuelta").textContent = `Las clases vuelven el ${DL[new Date(HOY + DESDE * 864e5).getUTCDay()]} ${REINICIO[2]}/${REINICIO[1]}`;
+  $("#vuelta").hidden = false;
+}
 
 // ---- Cupos en vivo (turnos_grupales) ----
+function publicar() {
+  if (!TURNOS) return;
+  document.documentElement.dataset.cupos = JSON.stringify(TURNOS.map((t) => ({ sede: t.sede, dia: t.dow, inicio: t.ini, fin: t.fin, libres: t.libres, total: t.cap, nombre: t.nombre })));
+}
 function refrescar() {
+  publicar();
   pintarChips();
-  if (!$("#s1").hidden) pintarHorarios();
+  if (!$("#s2").hidden) pintarHorarios();
 }
 const corte = setTimeout(() => { if (!TURNOS) { ERR = true; refrescar(); } }, 12000);
 onAuthStateChanged(auth, async (user) => {
