@@ -81,8 +81,8 @@ ${g.practica[1].map((p) => `        <li>${esc(p)}</li>`).join("\n")}
   <section class="section">
     <div class="container guia-cuerpo">
       <h2>¿Querés que alguien mire tu agarre?</h2>
-      <p>En una clase de prueba te corregimos la toma y vemos tu nivel real. Escribinos y coordinamos el horario con vos.</p>
-      <div class="sede-cta"><a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola, leí la guía de empuñadura y quiero reservar una clase de prueba")}">Reservá tu clase de prueba</a></div>
+      <p>En la primera clase te corregimos la toma y vemos tu nivel real. Escribinos y coordinamos el horario con vos.</p>
+      <div class="sede-cta"><a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola, leí la guía de empuñadura y quiero reservar una clase")}">Reservá tu clase</a></div>
       <ul class="sede-relacionados">
 ${g.relacionados.map(([h, t]) => `        <li><a href="${h}">${esc(t)} →</a></li>`).join("\n")}
       </ul>
@@ -109,7 +109,7 @@ const idx = `  <section class="section sede-hero">
       <p class="eyebrow">Aprendé pádel</p>
       <h1>Guías de pádel para aprender y entender el juego</h1>
       <p class="sede-lead">Guías escritas por Gabriel Pizarro, para empezar bien, practicar con criterio y entender las reglas. Sumamos una nueva cada semana.</p>
-      <div class="sede-cta"><a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola, quiero reservar una clase de prueba")}">Reservá tu clase de prueba</a></div>
+      <div class="sede-cta"><a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola, quiero reservar una clase")}">Reservá tu clase</a></div>
     </div>
   </section>
 

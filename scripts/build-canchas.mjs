@@ -183,7 +183,7 @@ const FAQ_CATALOGO = [
   },
   {
     p: "¿Necesito llevar mi propia pala para jugar pádel?",
-    r: "La mayoría de clubes de este directorio no incluye el alquiler de pala en la tarifa de cancha, así que conviene preguntar al reservar. Si tomas tu clase de prueba en academiadepadel.pe, te prestamos la pala sin costo."
+    r: "La mayoría de clubes de este directorio no incluye el alquiler de pala en la tarifa de cancha, así que conviene preguntar al reservar. Si tomás tus primeras clases con academiadepadel.pe, te prestamos la pala sin costo."
   },
   {
     p: "¿Cómo reservo una cancha de las que aparecen en el directorio?",
@@ -352,7 +352,7 @@ ${tarjetas}
           encuentras cancha disponible en ${esc(d.nombre)}, el <a href="../canchas-padel-lima.html">directorio
           completo de Lima</a> tiene más de 30 opciones en otros distritos, y en
           <a href="../index.html">academiadepadel.pe</a> dictamos clases de pádel para adolescentes y adultos,
-          con clase de prueba y pala incluida.
+          con pala incluida.
         </p>
       </section>
 
@@ -366,10 +366,10 @@ ${tarjetas}
       <section class="section-cta" style="margin-top:32px; border-radius:16px;">
         <div class="container cta-inner">
           <h2>¿Buscas clases, no solo cancha?</h2>
-          <p>En academiadepadel.pe enseñamos pádel a adolescentes y adultos en grupos reducidos, con clase de prueba disponible.</p>
+          <p>En academiadepadel.pe enseñamos pádel a adolescentes y adultos en grupos reducidos.</p>
           <a class="btn btn-whatsapp btn-large" target="_blank" rel="noopener"
              href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hola, vi el directorio de canchas de ${d.nombre} en academiadepadel.pe y quiero información sobre las clases`)}">
-            Quiero mi clase de prueba
+            Quiero reservar mi clase
           </a>
         </div>
       </section>
