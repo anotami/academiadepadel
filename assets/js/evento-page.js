@@ -4,7 +4,7 @@
 // un archivo de datos aparte. El botón manda a jornada.html, que es donde
 // vive el formulario real de inscripción.
 import { db, collection, query, where, getDocs } from "./firebase-app.js?v=18";
-import { formatearFechaLarga } from "./portal-common.js?v=32";
+import { formatearFechaLarga, hoyLima } from "./portal-common.js?v=32";
 
 function capitalizar(s) { return s ? s[0].toUpperCase() + s.slice(1) : s; }
 
@@ -12,7 +12,12 @@ async function cargarEvento() {
   const snap = await getDocs(query(collection(db, "jornadas"), where("activa", "==", true)));
   if (snap.empty) return; // queda el estado por defecto del HTML
 
-  const jornada = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  // Solo de hoy en adelante: una jornada pasada que quedó activa no se muestra.
+  const hoy = hoyLima();
+  const jornada = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((j) => (j.fecha || "") >= hoy)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+  if (!jornada) return; // queda el estado por defecto del HTML
 
   document.getElementById("evSinDatos").hidden = true;
   const card = document.getElementById("evConDatos");
