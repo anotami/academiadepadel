@@ -12,11 +12,15 @@ import {
   auth, db, onAuthStateChanged, signInAnonymously,
   collection, query, where, getDocs, addDoc, updateDoc, doc, increment, serverTimestamp
 } from "./firebase-app.js?v=18";
-import { formatearFechaLarga, fechaYaPaso } from "./portal-common.js?v=32";
+import { formatearFechaLarga, fechaYaPaso, hoyLima } from "./portal-common.js?v=32";
 import { registrarReferidoSiHay, adoptarCodigoManual } from "./referidos-registro.js?v=2";
 import { textoRef } from "./referidos-config.js?v=1";
 
 const WHATSAPP_NUMBER = "51957085531";
+
+// Aviso de regreso de clases: se muestra solo hasta esa fecha.
+const avisoVuelta = document.getElementById("grupoVuelta");
+if (avisoVuelta && hoyLima() < "2027-01-15") avisoVuelta.hidden = false;
 
 const wizard = document.getElementById("grupoWizard");
 const fallback = document.getElementById("grupoFallback");
