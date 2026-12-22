@@ -4240,6 +4240,19 @@ function renderCrucePersonas() {
   renderCruceGrid();
 }
 
+function marcarTodosCruce(lista, seleccionados, marcar) {
+  seleccionados.clear();
+  if (marcar) lista.forEach((x) => seleccionados.add(x.id));
+  renderCrucePersonas();
+}
+[
+  ["alumnos", () => alumnosCache, cruceAlumnosSeleccionados],
+  ["interesados", () => interesadosGrupoCache.filter((i) => i.estado !== "descartado"), cruceInteresadosSeleccionados]
+].forEach(([clave, lista, seleccionados]) => {
+  document.getElementById(`cr-${clave}-todos`).addEventListener("click", () => marcarTodosCruce(lista(), seleccionados, true));
+  document.getElementById(`cr-${clave}-ninguno`).addEventListener("click", () => marcarTodosCruce(lista(), seleccionados, false));
+});
+
 // Escala de color tipo Excel (rojo → amarillo → verde) según qué fracción
 // de los marcados calza en ese bloque — mismos tonos que ya usan los badges
 // (badge-rechazada/pendiente/confirmada) para que no se vea como una

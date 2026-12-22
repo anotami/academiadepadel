@@ -694,9 +694,17 @@
               <select id="cr-pista"><option value="">Todas las pistas</option></select>
             </div>
           </div>
-          <h3 style="margin:16px 0 8px; font-size:0.95rem;">Alumnos</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 8px;">
+            <h3 style="margin:0 8px 0 0; font-size:0.95rem;">Alumnos</h3>
+            <button class="btn btn-outline btn-small" type="button" id="cr-alumnos-todos">Tildar todos</button>
+            <button class="btn btn-outline btn-small" type="button" id="cr-alumnos-ninguno">Destildar todos</button>
+          </div>
           <div id="cr-alumnos" class="cruce-personas"><p class="empty-state">Cargando...</p></div>
-          <h3 style="margin:16px 0 8px; font-size:0.95rem;">Interesados</h3>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:16px 0 8px;">
+            <h3 style="margin:0 8px 0 0; font-size:0.95rem;">Interesados</h3>
+            <button class="btn btn-outline btn-small" type="button" id="cr-interesados-todos">Tildar todos</button>
+            <button class="btn btn-outline btn-small" type="button" id="cr-interesados-ninguno">Destildar todos</button>
+          </div>
           <div id="cr-interesados" class="cruce-personas"><p class="empty-state">Cargando...</p></div>
           <div class="disp-legend" style="margin-top:16px;">
             Pocos coinciden
@@ -1100,7 +1108,7 @@
 
 <script src="assets/js/main.js?v=14"></script>
 <script type="module" src="assets/js/portal-tabs.js?v=1"></script>
-<script type="module" src="assets/js/profesor-portal.js?v=109"></script>
+<script type="module" src="assets/js/profesor-portal.js?v=110"></script>
 <script type="module" src="assets/js/informes-profesor.js?v=7"></script>
 <script type="module" src="assets/js/jornadas-profesor.js?v=5"></script>
 <script type="module" src="assets/js/planes-clase.js?v=3"></script>
