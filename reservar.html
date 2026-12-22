@@ -46,9 +46,15 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .ct small{font-size:13px;line-height:1.2;color:#a9c4cd}
 .ct em{font-style:normal;font-size:13px;font-weight:800;line-height:1.2;padding:3px 9px;border-radius:99px;background:#c8e94c;color:#0f1e2e}
 .ct em.no{background:#ffffff22;color:#d8e6ea}
-.ct .rim{transition:stroke .2s}
-.ct[aria-pressed=true] .rim{stroke:#c8e94c}
-.club.sel .ct[aria-pressed=false]{opacity:.62}
+.ct svg{transition:box-shadow .5s}
+.ct .noche,.ct .luz,.slot .luz{opacity:0;transition:opacity .45s ease}
+.club.sel .ct[aria-pressed=false] .noche{opacity:1}
+.club.sel .ct[aria-pressed=false] b,.club.sel .ct[aria-pressed=false] small{opacity:.7}
+.ct[aria-pressed=true] .luz,.slot[aria-pressed=true] .luz{opacity:1;animation:encender .9s ease-out}
+.ct[aria-pressed=true] svg{box-shadow:0 0 0 2px #c8e94c,0 0 28px 6px rgba(255,236,170,.42)}
+.slot .noche{display:none}
+.tk .noche{display:none}
+@keyframes encender{0%{opacity:0}12%{opacity:.75}20%{opacity:.15}34%{opacity:.9}44%{opacity:.45}100%{opacity:1}}
 
 .wrap{max-width:760px;margin:auto;padding:18px max(16px,4vw) 24px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;margin:0 0 12px;padding:0}
@@ -193,6 +199,6 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <footer class="foot">Academia de Pádel GP · WhatsApp +51 957 085 531 · <a href="index.html">Volver al sitio</a></footer>
 
 <script src="assets/vendor/leaflet-1.9.4/leaflet.js"></script>
-<script type="module" src="assets/js/reservar.js?v=1"></script>
+<script type="module" src="assets/js/reservar.js?v=2"></script>
 </body>
 </html>

@@ -57,6 +57,9 @@ const PT = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Amer
 const HOY = Date.UTC(+PT.year, +PT.month - 1, +PT.day);
 const HOY_DOW = new Date(HOY).getUTCDay();
 const AHORA = (+PT.hour % 24) * 60 + +PT.minute;
+// Sin clases hasta esta fecha: la "próxima clase" se calcula desde acá.
+const REINICIO = [2027, 1, 15];
+const DESDE = Math.max(0, Math.round((Date.UTC(REINICIO[0], REINICIO[1] - 1, REINICIO[2]) - HOY) / 864e5));
 
 const hm = (m) => { const h = Math.floor(m / 60) % 24, mi = m % 60; return { t: `${((h + 11) % 12) + 1}:${String(mi).padStart(2, "0")}`, s: h < 12 ? "am" : "pm" }; };
 const rango = (a, b) => { const x = hm(a), y = hm(b); return x.s === y.s ? `${x.t} a ${y.t} ${y.s}` : `${x.t} ${x.s} a ${y.t} ${y.s}`; };
@@ -90,7 +93,7 @@ function proxima(fecha, dow, ini) {
     if (!y || !m || !d) return null;
     i = Math.round((Date.UTC(y, m - 1, d) - HOY) / 864e5);
   } else if (dow >= 0) {
-    i = (dow - HOY_DOW + 7) % 7;
+    i = DESDE + ((dow - (HOY_DOW + DESDE) % 7 + 7) % 7);
     if (i === 0 && ini != null && ini <= AHORA) i = 7;
   } else return null;
   const t = new Date(HOY + i * 864e5);
@@ -107,7 +110,7 @@ function leer(t) {
   const cap = Math.max(1, Math.round(Number(t.cupoTotal) || 1));
   const usado = Math.min(cap, Math.max(0, Math.round(Number(t.cupoUsado) || 0)));
   const prox = proxima(t.fecha, dow, ini);
-  const pasado = !!t.fecha && (!prox || prox.i < 0 || (prox.i === 0 && ini != null && ini <= AHORA));
+  const pasado = !!t.fecha && (!prox || prox.i < DESDE || (prox.i === 0 && ini != null && ini <= AHORA));
   return { id: String(t.id), nombre: String(t.nombre || "Turno grupal"), horarioTexto: String(t.horarioTexto || ""), tipo: String(t.tipo || ""),
     sede, dow, ini, fin, cap, usado, libres: cap - usado, prox, pasado };
 }
@@ -171,7 +174,20 @@ ${focos}
 <ellipse cx="53.4" cy="197.6" rx="2.2" ry="1.5" fill="#000" fill-opacity=".28"/><circle cx="52.4" cy="196.6" r="1.8" fill="#d9f24e"/>
 </symbol>`;
 }
-$("#defs").innerHTML = [...SEDES, GEN].map(simbolo).join("");
+// Luces de noche: velo oscuro alrededor, charcos de luz cálida sobre la pista y los focos prendidos.
+const LUZ = `<radialGradient id="lzP"><stop offset="0" stop-color="#fff6dc" stop-opacity=".5"/><stop offset=".5" stop-color="#fff6dc" stop-opacity=".18"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+<radialGradient id="lzF"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".3" stop-color="#fffbe6" stop-opacity=".85"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></radialGradient>`;
+function capas(s) {
+  const techo = s.cancha.techo;
+  const charcos = techo
+    ? [[48, 60], [108, 60], [48, 138], [108, 138], [48, 216], [108, 216]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="46" ry="50" fill="url(#lzP)"/>`).join("")
+    : [[44, 80], [112, 80], [44, 196], [112, 196]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="60" ry="72" fill="url(#lzP)"/>`).join("");
+  const focos = techo
+    ? [[48, 60], [108, 60], [48, 138], [108, 138], [48, 216], [108, 216]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="11" fill="url(#lzF)"/><rect x="${x - 6}" y="${y - 1.5}" width="12" height="3" rx="1.5" fill="#fff"/>`).join("")
+    : [[11, 66], [11, 210], [145, 66], [145, 210]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="url(#lzF)"/><circle cx="${x}" cy="${y}" r="2.4" fill="#fff"/>`).join("");
+  return `<g class="noche"><rect width="156" height="276" fill="#04121a" fill-opacity=".58"/></g><g class="luz"><path d="M0 0H156V276H0ZM18 18V258H138V18Z" fill="#04121a" fill-opacity=".42" fill-rule="evenodd"/>${charcos}${focos}</g>`;
+}
+$("#defs").innerHTML = `<defs>${LUZ}</defs>` + [...SEDES, GEN].map(simbolo).join("");
 
 // Cancha chica horizontal con los lugares del turno (ocupado, libre, el tuyo).
 const SP4 = [[66, 48], [66, 108], [210, 48], [210, 108]];
@@ -190,7 +206,7 @@ function mini(t, vos) {
       return `<g ${at}><circle r="13" fill="#c8e94c" fill-opacity=".18" stroke="#c8e94c" stroke-width="2" stroke-dasharray="4 3"/><path d="M-5 0H5M0-5V5" stroke="#c8e94c" stroke-width="2.4" stroke-linecap="round"/></g>`;
     }).join("");
   }
-  return `<svg viewBox="0 0 276 156" aria-hidden="true"><g transform="translate(0 156) rotate(-90)"><use href="#ct-${t.sede || "gen"}" width="156" height="276"/></g>${lugares}</svg>`;
+  return `<svg viewBox="0 0 276 156" aria-hidden="true"><g transform="translate(0 156) rotate(-90)"><use href="#ct-${t.sede || "gen"}" width="156" height="276"/>${capas(BY[t.sede] || GEN)}</g>${lugares}</svg>`;
 }
 
 // ---- Estado ----
@@ -201,7 +217,7 @@ const sede = () => BY[st.sede];
 const turnoSel = () => (TURNOS && st.turno ? TURNOS.find((t) => t.id === st.turno) : null);
 
 // ---- Las cuatro canchas de arriba ----
-$("#club").innerHTML = SEDES.map((s) => `<button class="ct" type="button" data-id="${s.id}" aria-pressed="false"><svg viewBox="0 0 156 276" aria-hidden="true"><use href="#ct-${s.id}" width="156" height="276"/><rect class="rim" x="15.5" y="15.5" width="125" height="245" rx="3" fill="none" stroke="transparent" stroke-width="4"/></svg><b>${esc(s.c)}</b><small>${esc(s.d)}</small><em class="no">…</em></button>`).join("");
+$("#club").innerHTML = SEDES.map((s) => `<button class="ct" type="button" data-id="${s.id}" aria-pressed="false"><svg viewBox="0 0 156 276" aria-hidden="true"><use href="#ct-${s.id}" width="156" height="276"/>${capas(s)}</svg><b>${esc(s.c)}</b><small>${esc(s.d)}</small><em class="no">…</em></button>`).join("");
 function chipDe(id) {
   if (ERR) return ["Consultá", true];
   if (!TURNOS) return ["…", true];
@@ -298,7 +314,8 @@ function pintarHorarios() {
   else {
     const mios = TURNOS.filter((t) => t.sede === s.id).sort(orden);
     const otros = TURNOS.filter((t) => !t.sede).sort(orden);
-    let h = mios.length ? mios.map(tarjeta).join("") : `<p class="aviso">Todavía no hay turnos publicados en ${esc(s.c)}.</p>`;
+    let h = DESDE ? `<p class="aviso">Las clases vuelven el ${DL[new Date(HOY + DESDE * 864e5).getUTCDay()]} ${REINICIO[2]}/${REINICIO[1]}: las fechas de abajo ya cuentan desde ese día.</p>` : "";
+    h += mios.length ? mios.map(tarjeta).join("") : `<p class="aviso">Todavía no hay turnos publicados en ${esc(s.c)}.</p>`;
     if (otros.length) h += `<h3 class="sub">Turnos abiertos con sede a coordinar</h3>${otros.map(tarjeta).join("")}`;
     box.innerHTML = h;
   }
