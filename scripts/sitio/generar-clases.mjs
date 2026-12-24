@@ -8,7 +8,7 @@ import { MARCA, SEDES, CLASES, waLink } from "./datos.mjs";
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.gstatic.com https://*.googleapis.com https://*.firebaseapp.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.googleusercontent.com https://*.gstatic.com https://maps.googleapis.com https://*.google.com; connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://*.firebaseapp.com https://*.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'";
+const CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.gstatic.com https://*.googleapis.com https://*.firebaseapp.com https://academia-chat.debaja-pe.workers.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.googleusercontent.com https://*.gstatic.com https://maps.googleapis.com https://*.google.com; connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://*.firebaseapp.com https://*.gstatic.com https://academia-chat.debaja-pe.workers.dev wss://academia-chat.debaja-pe.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com";
 const canonico = (c) => `${MARCA.dominio}/clases/${c.slug}/`;
 const lista = (items) => `<ul class="sede-lista">\n${items.map((i) => `          <li>${esc(i)}</li>`).join("\n")}\n        </ul>`;
 
@@ -148,17 +148,18 @@ ${c.relacionados.map(([h, t]) => `        <li><a href="${h}">${esc(t)} →</a></
       <img src="../../assets/img/logo.svg" alt="" width="28" height="28">
       <span>${MARCA.nombre}</span>
     </div>
-    <p>Lima, Perú · <a href="${waLink("Hola, quiero más información sobre las clases")}" target="_blank" rel="noopener">WhatsApp ${MARCA.telefono}</a> · <a href="${MARCA.instagram}" target="_blank" rel="noopener">Instagram @academiapadelgp</a></p>
+    <p>Lima, Perú · <a href="${waLink(`Hola, vi en la web ${c.waInfo} y quiero más información`)}" target="_blank" rel="noopener">WhatsApp ${MARCA.telefono}</a> · <a href="${MARCA.instagram}" target="_blank" rel="noopener">Instagram @academiapadelgp</a></p>
     <p class="footer-copy">© ${new Date().getFullYear()} academiadepadel.pe. Todos los derechos reservados. · <a href="../../privacidad.html">Privacidad</a> · <a href="https://padelacademia.pe/">Tienda</a></p>
   </div>
 </footer>
 
-<a class="whatsapp-float" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp" href="${waLink("Hola, vi academiadepadel.pe y quiero más información")}">
+<a class="whatsapp-float" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp" href="${waLink(`Hola, vi en la web ${c.waInfo} y quiero más información`)}">
   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16.02 3C9.4 3 4 8.4 4 15.02c0 2.26.62 4.38 1.7 6.2L4 29l7.94-1.65a12 12 0 0 0 4.08.71h.01c6.62 0 12.02-5.4 12.02-12.02C28.05 8.4 22.65 3 16.02 3zm0 21.86h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.75.78.8-3.65-.24-.37a9.87 9.87 0 0 1-1.51-5.2c0-5.46 4.45-9.9 9.92-9.9 2.64 0 5.12 1.03 6.99 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.9-9.9 9.9z"/></svg>
 </a>
 
-<script src="../../assets/js/main.js?v=14"></script>
+<script src="../../assets/js/main.js?v=15"></script>
 <script src="../../assets/js/cookie-banner.js?v=1"></script>
+<script src="https://academia-chat.debaja-pe.workers.dev/widget.js" data-privacy="https://academiadepadel.pe/privacidad.html#chat" data-whatsapp="${waLink(`Hola, vi en la web ${c.waInfo} y quiero más información`)}" defer></script>  <!-- academia-chat/widget.js -->
 </body>
 </html>
 `;

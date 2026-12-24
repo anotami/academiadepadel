@@ -49,3 +49,16 @@ document.addEventListener("DOMContentLoaded", function () {
   var yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 });
+
+// Medición: cada clic en un botón de WhatsApp de la academia manda un evento a
+// Analytics con la página y el lugar del botón. Los formularios que abren
+// WhatsApp por JS ya mandan su propio evento (agenda_solicitud, etc.).
+document.addEventListener("click", function (e) {
+  var link = e.target.closest && e.target.closest('a[href^="https://wa.me/51957085531"]');
+  if (!link || typeof gtag !== "function") return;
+  var lugar = link.closest(".whatsapp-float") ? "flotante"
+    : link.closest(".site-footer") ? "pie"
+    : link.closest(".site-header") ? "menu"
+    : "contenido";
+  gtag("event", "whatsapp_click", { pagina: location.pathname, lugar: lugar });
+});
