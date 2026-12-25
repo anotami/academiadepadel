@@ -398,11 +398,14 @@ function actualizar() {
 // Al tocar una pista se queda arriba un momento para que se vea la luz prendida
 // y después pasa sola a los precios. El mapa y la dirección siguen en el paso "Sede".
 let irAPrecios = 0;
-$("#club").addEventListener("click", (e) => {
-  const b = e.target.closest(".ct"); if (!b) return;
-  elegir(b.dataset.id, false);
+function tocarPista(id) {
+  elegir(id, false);
   clearTimeout(irAPrecios);
   irAPrecios = setTimeout(() => { pintarPrecios(); mostrar(1); arriba(); }, reduce ? 0 : 1100);
+}
+$("#club").addEventListener("click", (e) => {
+  const b = e.target.closest(".ct"); if (!b) return;
+  tocarPista(b.dataset.id);
 });
 $("#flow").addEventListener("click", () => clearTimeout(irAPrecios), true);
 $("#seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setModo(b.dataset.m); });
@@ -484,6 +487,9 @@ $("#steps").addEventListener("click", (e) => {
   else { pintarDatos(); mostrar(3); }
 });
 mostrar(0);
+// Las páginas de sede enlazan a /?sede=x3#agenda: se entra con esa pista ya prendida.
+const pedida = new URLSearchParams(location.search).get("sede");
+if (pedida && BY[pedida]) { $("#agenda").scrollIntoView({ block: "start" }); tocarPista(pedida); }
 if (DESDE) {
   $("#vuelta").textContent = `Las clases vuelven el ${DL[new Date(HOY + DESDE * 864e5).getUTCDay()]} ${REINICIO[2]}/${REINICIO[1]}`;
   $("#vuelta").hidden = false;

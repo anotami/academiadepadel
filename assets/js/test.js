@@ -57,7 +57,8 @@
       argNames: "Iniciación · Principiante",
       plans: [
         { tag: "Recomendado", title: "¡Conociendo el Pádel!", text: "Jornada grupal para probar el pádel desde cero.", link: "jornada.html" },
-        { tag: "Siguiente paso", title: "Clínicas · Nivel inicial", text: "Sesiones temáticas de S/75 para afirmar tus primeros golpes.", link: "index.html#clinicas" }
+        { tag: "Siguiente paso", title: "Clínicas · Nivel inicial", text: "Sesiones temáticas de S/75 para afirmar tus primeros golpes.", link: "index.html#clinicas" },
+        { tag: "Más adelante", title: "Tu primera pala", text: "Las primeras veces te la presto. Acá ves cuándo te conviene comprar la tuya.", link: "https://padelacademia.pe/guias/cuando-comprar-tu-primera-pala/" }
       ],
       waText: "Hola, hice el test de nivel en la web y me salió nivel Iniciación ({score}/8), equivalente a 8ª–7ª en el sistema argentino. Quiero reservar mi clase / la jornada ¡Conociendo el Pádel!"
     },
@@ -73,7 +74,8 @@
       argNames: "Principiante avanzado · Intermedio",
       plans: [
         { tag: "Recomendado", title: "Clínicas · Nivel inicial", text: "Sesiones temáticas puntuales (derecha, saque, volea, revés) para cerrar tus vacíos técnicos.", link: "index.html#clinicas" },
-        { tag: "Para progresar", title: "Programa regular", text: "Junior o Adultos — clases por nivel con metodología progresiva.", link: "index.html#programas" }
+        { tag: "Para progresar", title: "Programa regular", text: "Junior o Adultos — clases por nivel con metodología progresiva.", link: "index.html#programas" },
+        { tag: "Tu equipo", title: "Palas de pádel", text: "Filtrá por nivel medio en la tienda y, si dudás entre dos, escribime.", link: "https://padelacademia.pe/palas/" }
       ],
       waText: "Hola, hice el test de nivel en la web y me salió nivel Intermedio ({score}/8), equivalente a 6ª–5ª en el sistema argentino. Quiero reservar mi clase / las clínicas de nivel inicial."
     },
@@ -89,7 +91,8 @@
       argNames: "Intermedio alto",
       plans: [
         { tag: "Recomendado", title: "Clínicas · Nivel intermedio", text: "Salida de pared, posicionamiento en pareja y bandeja, S/75 por sesión.", link: "index.html#clinicas" },
-        { tag: "Para consolidar", title: "Paquete 8 clases", text: "El mejor precio por clase para seguir subiendo de nivel.", link: "index.html#precios" }
+        { tag: "Para consolidar", title: "Paquete 8 clases", text: "El mejor precio por clase para seguir subiendo de nivel.", link: "index.html#precios" },
+        { tag: "Tu equipo", title: "Palas de pádel", text: "Filtrá por nivel medio o avanzado en la tienda y, si dudás entre dos, escribime.", link: "https://padelacademia.pe/palas/" }
       ],
       waText: "Hola, hice el test de nivel en la web y me salió nivel Consolidación ({score}/8), equivalente a 4ª en el sistema argentino. Quiero reservar mi clase / las clínicas de nivel intermedio y el paquete de 8 clases."
     }

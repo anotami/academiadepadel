@@ -80,7 +80,7 @@ function pagina(c) {
       <p class="sede-lead">${esc(c.lead)}</p>
       <div class="sede-cta">
         <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink(c.wa)}">Reservá tu clase</a>
-${c.test ? '        <a class="btn btn-outline" href="../../test.html">Hacé el test de nivel</a>' : '        <a class="btn btn-outline" href="../../disponibilidad.html">Contanos tu disponibilidad</a>'}
+        <a class="btn btn-outline" href="../../index.html#agenda">Ver precios y horarios</a>${c.test ? '\n        <a class="btn btn-outline" href="../../test.html">Hacé el test de nivel</a>' : ''}
       </div>
     </div>
   </section>

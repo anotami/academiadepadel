@@ -100,7 +100,7 @@ ${pendiente ? '<meta name="robots" content="noindex">\n' : ""}
         <p class="sede-lead">${esc(s.intro)}</p>
         <div class="sede-cta">
           <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${wa}">Reservá tu clase</a>
-          <a class="btn btn-outline" href="../../disponibilidad.html">Contanos tu disponibilidad</a>
+          <a class="btn btn-outline" href="../../index.html?sede=${({ "top-padel": "molina", "club-padel-lima": "once" })[s.slug] || s.slug}#agenda">Ver precios y horarios</a>
         </div>
       </div>
 ${foto ? `      <div class="sede-hero-foto">${foto}</div>\n` : ""}    </div>
