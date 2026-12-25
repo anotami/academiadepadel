@@ -82,11 +82,11 @@ ${pendiente ? '<meta name="robots" content="noindex">\n' : ""}
 
 <header class="site-header" id="top">
   <div class="container header-inner">
-    <a href="../../index.html" class="brand">
+    <a href="/" class="brand">
       <img src="../../assets/img/logo.svg" alt="${MARCA.nombre}" class="brand-logo" width="36" height="36">
       <span>${MARCA.nombre}</span>
     </a>
-    <a href="../../index.html#horarios" class="test-back-link">← Todas las sedes</a>
+    <a href="/#horarios" class="test-back-link">← Todas las sedes</a>
   </div>
 </header>
 
@@ -94,7 +94,7 @@ ${pendiente ? '<meta name="robots" content="noindex">\n' : ""}
   <section class="section sede-hero">
     <div class="container sede-hero-grid">
       <div class="sede-hero-texto">
-        <nav class="breadcrumb" aria-label="Ubicación en el sitio"><a href="../../index.html">Inicio</a> › <a href="../../index.html#horarios">Sedes</a> › <span>${esc(s.nombre)}</span></nav>
+        <nav class="breadcrumb" aria-label="Ubicación en el sitio"><a href="/">Inicio</a> › <a href="/#horarios">Sedes</a> › <span>${esc(s.nombre)}</span></nav>
         <p class="eyebrow">Sede · ${esc(s.zona)}</p>
         <h1>${esc(s.h1)}</h1>
         <p class="sede-lead">${esc(s.intro)}</p>
@@ -118,7 +118,7 @@ ${foto ? `      <div class="sede-hero-foto">${foto}</div>\n` : ""}    </div>
         <p>${s.costo === "incluido"
           ? "En esta sede la tarifa de tus clases cubre el 100% de la pista y la iluminación."
           : "Si la tarifa de alquiler de la pista supera los S/ 60 por hora, la diferencia corre por tu cuenta. Siempre te avisamos el monto exacto antes de dejarte agendado."}</p>
-        <p><a href="../../index.html#precios">Ver planes y tarifas →</a></p>
+        <p><a href="/#precios">Ver planes y tarifas →</a></p>
       </div>
       <div class="card">
         <h2>Qué hay en la sede</h2>
@@ -153,7 +153,7 @@ ${s.amenidades.map((a) => `          <li class="amenity-badge">${a}</li>`).join(
       <div class="faq-list">
 ${preguntas(s).map(([n, r]) => `        <details class="faq-item"><summary>${esc(n)}</summary><p>${esc(r)}</p></details>`).join("\n")}
       </div>
-      <p class="sede-mas"><a href="../../index.html#programas">Mirá todos los programas →</a></p>
+      <p class="sede-mas"><a href="/#programas">Mirá todos los programas →</a></p>
     </div>
   </section>
 </main>

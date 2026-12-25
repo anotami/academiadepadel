@@ -1,4 +1,4 @@
-import { CANCHAS, DISTRITOS } from "./canchas-data.js?v=8";
+import { CANCHAS, DISTRITOS } from "./canchas-data.js?v=9";
 import { escapeHtml } from "./utils.js?v=1";
 
 const PAGINA = 12;
@@ -19,7 +19,10 @@ const mapaDistritoWrap = document.getElementById("catalogoMapaDistritoWrap");
 let visiblesHasta = PAGINA;
 
 // Permite llegar con un distrito ya filtrado desde las páginas /canchas/<distrito>.html.
+// ?distrito= solo preselecciona el filtro: el canonical queda siempre en la URL sin parámetros.
 const distritoURL = new URLSearchParams(location.search).get("distrito");
+const linkCanonical = document.querySelector('link[rel="canonical"]');
+if (linkCanonical) linkCanonical.setAttribute("href", "https://academiadepadel.pe/canchas-padel-lima.html");
 
 DISTRITOS.forEach((d) => {
   const opt = document.createElement("option");

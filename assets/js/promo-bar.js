@@ -3,7 +3,7 @@
 
   var MENSAJES = [
     { href: "test.html", html: "🎯 ¿No sabés tu nivel de pádel? <strong>Descubrilo en 30 segundos</strong> y te decimos tu plan ideal →" },
-    { href: "index.html#contacto", html: "🎾 ¿No tenés pala? <strong>Te la prestamos sin costo</strong> en tus primeras clases." }
+    { href: "/#contacto", html: "🎾 ¿No tenés pala? <strong>Te la prestamos sin costo</strong> en tus primeras clases." }
   ];
 
   var bar = document.getElementById("promoBar");

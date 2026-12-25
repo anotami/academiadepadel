@@ -73,7 +73,7 @@ export const CLASES = [
     horario: "Horario a convenir: coordinamos el día y la hora con vos por WhatsApp, según la disponibilidad de la pista.",
     pasos: ["Contanos tu nivel (podés hacer el test de 30 segundos).", "Elegí pista y horario.", "Confirmás por WhatsApp."],
     faq: [["¿Cómo sé si mi nivel es intermedio?", "Si ya tenés base de golpes y jugás dobles recreativos, probablemente sí. Podés hacer el test de nivel de 30 segundos, y en tu primera clase ajustamos tu nivel real."], FAQ_REGISTRO, FAQ_CANCELAR, FAQ_GRUPO],
-    relacionados: [["../../test.html", "Test de nivel de 30 segundos"], ["../../ejercicios-padel.html", "Banco de ejercicios por nivel"], ["../../index.html#clinicas", "Clínicas de Un Solo Golpe"], ["../particulares/", "Clases particulares"]] },
+    relacionados: [["../../test.html", "Test de nivel de 30 segundos"], ["../../ejercicios-padel.html", "Banco de ejercicios por nivel"], ["/#clinicas", "Clínicas de Un Solo Golpe"], ["../particulares/", "Clases particulares"]] },
   { slug: "particulares", nombre: "Clases particulares", eyebrow: "Clases 1 a 1", test: false,
     titulo: "Clases particulares de pádel en Lima", h1: "Clases particulares de pádel en Lima",
     descripcion: "Clases particulares de pádel en Lima, 1 a 1: entrenamiento personalizado para corregir tu técnica, con el horario a tu medida.",
@@ -85,7 +85,7 @@ export const CLASES = [
     horario: "Coordinamos el día y la hora con vos por WhatsApp, según la disponibilidad de la pista.",
     pasos: ["Escribinos y contanos qué querés mejorar.", "Consultá disponibilidad de horarios particulares.", "Confirmás por WhatsApp."],
     faq: [["¿Qué diferencia hay con una clase grupal?", "En la clase particular el profesor se dedica solo a vos, con corrección individual de principio a fin y el horario a tu medida. Las clases grupales son de 2 a 4 alumnos."], FAQ_REGISTRO, FAQ_CANCELAR, FAQ_LLEVAR],
-    relacionados: [["../../index.html#precios", "Planes y tarifas"], ["../inicial/", "Clases para principiantes"], ["../intermedio/", "Clases de nivel intermedio"], ["../../ejercicios-padel.html", "Banco de ejercicios"]] },
+    relacionados: [["/#precios", "Planes y tarifas"], ["../inicial/", "Clases para principiantes"], ["../intermedio/", "Clases de nivel intermedio"], ["../../ejercicios-padel.html", "Banco de ejercicios"]] },
   { slug: "mujeres", nombre: "Mujeres", eyebrow: "Adultos · Mujeres y ejecutivos", test: false,
     titulo: "Clases de pádel para mujeres en Lima", h1: "Clases de pádel para mujeres en Lima",
     descripcion: "Clases de pádel para mujeres en Lima: grupos solo de mujeres o mixtos, a tu ritmo y sin exigencia de nivel previo. Reservá tu clase.",
@@ -109,5 +109,5 @@ export const CLASES = [
     horario: "Horario a convenir (después del colegio o los sábados): coordinamos el bloque exacto con vos por WhatsApp. Consultá horarios y cupos.",
     pasos: ["Escribinos contándonos la edad y si ya jugó.", "Elegí pista y horario.", "Confirmás por WhatsApp."],
     faq: [["¿Mi hijo o hija puede empezar sin haber jugado nunca?", "Sí. El programa Junior agrupa por nivel de manejo de la pala, no por edad exacta, así que cada chico avanza a su ritmo."], FAQ_LLEVAR, FAQ_REGISTRO, FAQ_CANCELAR],
-    relacionados: [["../inicial/", "Nivel inicial"], ["../../beneficios-del-padel.html", "Beneficios del pádel"], ["../../equipamiento-padel.html", "Equipamiento para empezar"], ["../../index.html#programas", "Todos los programas"]] }
+    relacionados: [["../inicial/", "Nivel inicial"], ["../../beneficios-del-padel.html", "Beneficios del pádel"], ["../../equipamiento-padel.html", "Equipamiento para empezar"], ["/#programas", "Todos los programas"]] }
 ];

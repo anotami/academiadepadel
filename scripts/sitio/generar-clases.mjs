@@ -63,18 +63,18 @@ function pagina(c) {
 
 <header class="site-header" id="top">
   <div class="container header-inner">
-    <a href="../../index.html" class="brand">
+    <a href="/" class="brand">
       <img src="../../assets/img/logo.svg" alt="${MARCA.nombre}" class="brand-logo" width="36" height="36">
       <span>${MARCA.nombre}</span>
     </a>
-    <a href="../../index.html#programas" class="test-back-link">← Todos los programas</a>
+    <a href="/#programas" class="test-back-link">← Todos los programas</a>
   </div>
 </header>
 
 <main id="main">
   <section class="section sede-hero">
     <div class="container">
-      <nav class="breadcrumb" aria-label="Ubicación en el sitio"><a href="../../index.html">Inicio</a> › <a href="../../index.html#programas">Clases</a> › <span>${esc(c.nombre)}</span></nav>
+      <nav class="breadcrumb" aria-label="Ubicación en el sitio"><a href="/">Inicio</a> › <a href="/#programas">Clases</a> › <span>${esc(c.nombre)}</span></nav>
       <p class="eyebrow">${esc(c.eyebrow)}</p>
       <h1>${esc(c.h1)}</h1>
       <p class="sede-lead">${esc(c.lead)}</p>
@@ -114,7 +114,7 @@ ${c.pasos.map((p) => `          <li>${esc(p)}</li>`).join("\n")}
       <div class="card">
         <h2>Qué llevar</h2>
         <p>Ropa deportiva y zapatillas cómodas. Si no tenés pala, te la prestamos sin costo extra durante tus primeras clases: no necesitás comprar nada para empezar.</p>
-        <p><a href="../../index.html#precios">Ver planes y tarifas →</a></p>
+        <p><a href="/#precios">Ver planes y tarifas →</a></p>
       </div>
     </div>
   </section>

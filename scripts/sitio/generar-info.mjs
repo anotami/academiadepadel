@@ -51,11 +51,11 @@ function cuerpo(p) {
 
 <header class="site-header" id="top">
   <div class="container header-inner">
-    <a href="../index.html" class="brand">
+    <a href="/" class="brand">
       <img src="../assets/img/logo.svg" alt="${MARCA.nombre}" class="brand-logo" width="36" height="36">
       <span>${MARCA.nombre}</span>
     </a>
-    <a href="../index.html" class="test-back-link">← Volver al inicio</a>
+    <a href="/" class="test-back-link">← Volver al inicio</a>
   </div>
 </header>
 
@@ -84,7 +84,7 @@ ${p.main}
 </html>
 `;
 }
-const migas = (nombre) => `<nav class="breadcrumb" aria-label="Ubicación en el sitio"><a href="../index.html">Inicio</a> › <span>${esc(nombre)}</span></nav>`;
+const migas = (nombre) => `<nav class="breadcrumb" aria-label="Ubicación en el sitio"><a href="/">Inicio</a> › <span>${esc(nombre)}</span></nav>`;
 const bc = (nombre, slug) => ({ "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Inicio", item: MARCA.dominio + "/" }, { "@type": "ListItem", position: 2, name: nombre, item: `${MARCA.dominio}/${slug}/` }] });
 const foto = (n, alt, w, h, extra = "") => `<picture><source srcset="../assets/img/gabriel/${n}.webp" type="image/webp"><img src="../assets/img/gabriel/${n}.jpg" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy"${extra}></picture>`;
 
@@ -115,8 +115,8 @@ ${preguntas.map(([n, r]) => `        <details class="faq-item"><summary>${esc(n)
       <ul class="sede-relacionados">
         <li><a href="../clases/inicial/">Clases para principiantes →</a></li>
         <li><a href="../clases/particulares/">Clases particulares →</a></li>
-        <li><a href="../index.html#horarios">Sedes y horarios →</a></li>
-        <li><a href="../index.html#precios">Planes y tarifas →</a></li>
+        <li><a href="/#horarios">Sedes y horarios →</a></li>
+        <li><a href="/#precios">Planes y tarifas →</a></li>
       </ul>
     </div>
   </section>` };
@@ -136,7 +136,7 @@ const gab = { slug: "sobre-gabriel", titulo: "Gabriel Pizarro, profesor de páde
         <p class="sede-lead">Jugué mucho pádel en mi adolescencia y lo seguí jugando de grande: nunca lo dejé. Hoy enseño en grupos pequeños, para que cada alumno se vaya de la clase con algo de valor.</p>
         <div class="sede-cta">
           <a class="btn btn-whatsapp" target="_blank" rel="noopener" href="${waLink("Hola Gabriel, quiero reservar una clase")}">Reservá tu clase</a>
-          <a class="btn btn-outline" href="../index.html#programas">Ver los programas</a>
+          <a class="btn btn-outline" href="/#programas">Ver los programas</a>
         </div>
       </div>
       <div class="sede-hero-foto">${foto("gabriel-3", "Gabriel Pizarro sonriendo en la pista de pádel", 639, 1100, ' style="aspect-ratio:3/4;object-fit:cover;max-height:520px"')}</div>
