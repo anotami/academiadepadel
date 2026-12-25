@@ -71,7 +71,7 @@ ${main}
 </a>
 
 <script src="${up}assets/js/main.js?v=15"></script>
-<script src="${up}assets/js/cookie-banner.js?v=1"></script>
+<script src="${up}assets/js/cookie-banner.js?v=2"></script>
 </body>
 </html>
 `;

@@ -174,7 +174,7 @@ ${preguntas(s).map(([n, r]) => `        <details class="faq-item"><summary>${esc
 </a>
 
 <script src="../../assets/js/main.js?v=15"></script>
-<script src="../../assets/js/cookie-banner.js?v=1"></script>
+<script src="../../assets/js/cookie-banner.js?v=2"></script>
 <script src="https://academia-chat.debaja-pe.workers.dev/widget.js" data-privacy="https://academiadepadel.pe/privacidad.html#chat" data-whatsapp="${waLink(`Hola, vi en la web ${"las clases en " + s.nombre} y quiero más información`)}" defer></script>  <!-- academia-chat/widget.js -->
 </body>
 </html>
