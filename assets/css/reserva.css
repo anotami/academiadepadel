@@ -131,3 +131,8 @@
 #agenda .disp-cell{padding:2px}
 #agenda .disp-toggle{width:100%;border:1.5px solid var(--line);border-radius:7px}
 #agenda .disp-toggle.on{border-color:var(--ink)}
+#agenda .otro{display:block;width:100%;background:none;border:0;padding:12px 0;font:inherit;font-weight:800;font-size:14px;text-decoration:underline;color:var(--ink);cursor:pointer}
+#agenda .otro[hidden],#agenda #codBox[hidden]{display:none}
+#agenda .paso{margin:-4px 0 10px;text-align:center;font-size:13px;font-weight:800;color:var(--soft)}
+#agenda .paso:empty{display:none}
+#agenda .steps button[aria-current=step]{background:var(--sf);border-color:var(--ink);color:var(--ink)}

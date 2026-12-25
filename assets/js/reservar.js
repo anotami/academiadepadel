@@ -287,7 +287,9 @@ function marcarPasos() {
   });
 }
 function mostrar(n) {
+  if (n && n !== paso && typeof gtag === "function") gtag("event", "reserva_paso", { paso: ["sede", "precio", "horario", "datos"][n], sede: st.sede });
   paso = n;
+  $("#paso").textContent = n ? `Paso ${n + 1} de 4` : "";
   ["#s0", "#s1", "#s2", "#s3"].forEach((q, i) => { $(q).hidden = i !== n; });
   marcarPasos();
   if (n === 0) setTimeout(() => mapa.invalidateSize(), 0);
@@ -319,7 +321,7 @@ function elegir(id, scroll) {
 
 function tarjeta(t) {
   const on = st.turno === t.id, lib = t.libres;
-  const cupo = lib ? (t.cap > 4 ? `Quedan ${lib} de ${t.cap}` : lib === 1 ? "Queda 1 lugar" : `Quedan ${lib} lugares`) : "Lleno: anotate en espera";
+  const cupo = lib ? (t.cap > 4 ? `Quedan ${lib} de ${t.cap}` : t.usado === 0 ? "Grupo nuevo, anotate primero" : lib === 1 ? "Queda 1 lugar" : `Quedan ${lib} lugares`) : "Lleno: anotate en espera";
   const prox = t.prox ? `<small>Próxima clase: ${esc(fechaTxt(t.prox))}</small>` : "";
   const sub = t.nombre !== titulo(t) ? `<span>${esc(t.nombre)}</span>` : "";
   return `<button type="button" class="slot${lib ? "" : " full"}" data-t="${esc(t.id)}" aria-pressed="${on}">${mini(t, on)}<div><b>${esc(titulo(t))}</b>${sub}<em>${cupo}</em>${prox}</div></button>`;
@@ -347,6 +349,9 @@ function pintarHorarios() {
     if (otros.length) h += `<h3 class="sub">Grupos con sede a coordinar</h3>${otros.map(tarjeta).join("")}`;
     box.innerHTML = h;
   }
+  const hayGrupos = st.fmt !== "part" && !!box.querySelector(".slot");
+  $("#ninguno").hidden = !hayGrupos || verGrilla;
+  $("#grilla").hidden = hayGrupos && !verGrilla;
   seguir();
 }
 function seguir() {
@@ -395,6 +400,16 @@ function actualizar() {
 }
 
 // ---- Eventos ----
+let verGrilla = false;
+$("#ninguno").addEventListener("click", () => { verGrilla = true; pintarHorarios(); });
+$("#vercod").addEventListener("click", () => { $("#codBox").hidden = false; $("#vercod").hidden = true; $("#cod").focus(); });
+$("#vermapa").addEventListener("click", () => { mostrar(0); arriba(); if (st.sede) setTimeout(() => mapa.flyTo(sede().ll, 16, { duration: reduce ? 0 : 0.6 }), 0); });
+// Botones de la tabla de precios: llegan al flujo con el formato ya elegido.
+document.querySelectorAll("a[data-fmt]").forEach((a) => a.addEventListener("click", () => {
+  st.fmt = a.dataset.fmt; st.plan = null;
+  if (st.fmt === "part") { st.turno = null; marcarTurno(null); }
+  if (st.sede) { pintarPrecios(); mostrar(1); } else mostrar(0);
+}));
 // Al tocar una pista se queda arriba un momento para que se vea la luz prendida
 // y después pasa sola a los precios. El mapa y la dirección siguen en el paso "Sede".
 let irAPrecios = 0;
