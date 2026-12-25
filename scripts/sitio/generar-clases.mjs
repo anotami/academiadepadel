@@ -9,6 +9,32 @@ import { MARCA, SEDES, CLASES, waLink } from "./datos.mjs";
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const CSP = "default-src 'self'; script-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.gstatic.com https://*.googleapis.com https://*.firebaseapp.com https://academia-chat.debaja-pe.workers.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://www.google-analytics.com https://*.googleusercontent.com https://*.gstatic.com https://maps.googleapis.com https://*.google.com; connect-src 'self' https://www.google-analytics.com https://*.googleapis.com https://*.firebaseapp.com https://*.gstatic.com https://academia-chat.debaja-pe.workers.dev wss://academia-chat.debaja-pe.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com";
+// Tarifas: se leen de PLANES (assets/js/reservar.js) para no tener dos fuentes de precios.
+const PLANES = new Function("return " + readFileSync(path.join(raiz, "assets/js/reservar.js"), "utf8").match(/const PLANES = (\{[\s\S]*?\n\});/)[1])();
+{
+  const c = CLASES.find((x) => x.precios), { grupo, duo, part } = PLANES, min = (f, i) => f.p[2][2].match(/S\/ \d+/)[0];
+  c.descripcion = `Clases de pádel en Lima: en grupo S/ ${grupo.p[0][1]} la suelta o ${min(grupo)} por clase en paquete de 8, y particulares desde ${min(part)}. Qué incluye y qué cambia el precio.`;
+  c.lead = `En la academia, una clase en grupo de 3 o 4 sale S/ ${grupo.p[0][1]} por persona, y baja a ${min(grupo)} si tomás el paquete de 8. La particular cuesta S/ ${part.p[0][1]}. En nuestra sede principal, la pista ya está incluida.`;
+  c.faq = [
+    ["¿Cuánto cuesta una clase de pádel en grupo?", `En grupo de 3 o 4 alumnos, S/ ${grupo.p[0][1]} por persona la clase suelta, S/ ${grupo.p[1][1]} el paquete de 4 y S/ ${grupo.p[2][1]} el de 8.`],
+    ["¿Cuánto cuesta una clase particular de pádel?", `S/ ${part.p[0][1]} la clase suelta 1 a 1. El paquete de 4 sale S/ ${part.p[1][1]} y el de 8, S/ ${part.p[2][1]}.`],
+    ["¿El precio incluye la pista?", "Sí, en nuestra sede principal, el Club adidas X3 de Miraflores. En otras sedes, si la pista cuesta más de S/ 60 por hora, la diferencia corre por tu cuenta y te avisamos antes de confirmar."],
+    ["¿Tengo que comprar una pala?", "No. Te prestamos pala y pelotas sin costo extra durante tus primeras clases."]
+  ];
+}
+const tablaPrecios = () => `
+  <section class="section">
+    <div class="container sede-bloques">
+${Object.values(PLANES).map((f) => `      <div class="card">
+        <h2>${f.n}</h2>
+        <p>${f.s}, precio ${f.u}</p>
+        <ul class="sede-lista">
+${f.p.map(([n, p, d]) => `          <li><strong>${n}: S/ ${p}</strong>${d ? ` (${d})` : ""}</li>`).join("\n")}
+        </ul>
+      </div>`).join("\n")}
+    </div>
+  </section>
+`;
 const canonico = (c) => `${MARCA.dominio}/clases/${c.slug}/`;
 const lista = (items) => `<ul class="sede-lista">\n${items.map((i) => `          <li>${esc(i)}</li>`).join("\n")}\n        </ul>`;
 
@@ -85,18 +111,18 @@ function pagina(c) {
     </div>
   </section>
 
-  <section class="section section-alt">
+${c.precios ? tablaPrecios() : ""}  <section class="section section-alt">
     <div class="container sede-bloques">
       <div class="card">
-        <h2>Para quién es</h2>
+        <h2>${(c.titulos || [])[0] || "Para quién es"}</h2>
         ${lista(c.paraQuien)}
       </div>
       <div class="card">
-        <h2>Qué vas a trabajar</h2>
+        <h2>${(c.titulos || [])[1] || "Qué vas a trabajar"}</h2>
         ${lista(c.trabajas)}
       </div>
       <div class="card">
-        <h2>Cómo son las clases</h2>
+        <h2>${(c.titulos || [])[2] || "Cómo son las clases"}</h2>
         ${lista(c.formato)}
       </div>
     </div>
@@ -114,7 +140,7 @@ ${c.pasos.map((p) => `          <li>${esc(p)}</li>`).join("\n")}
       <div class="card">
         <h2>Qué llevar</h2>
         <p>Ropa deportiva y zapatillas cómodas. Si no tenés pala, te la prestamos sin costo extra durante tus primeras clases: no necesitás comprar nada para empezar.</p>
-        <p><a href="../../index.html#precios">Ver planes y tarifas →</a></p>
+        ${c.precios ? "" : `<p><a href="../precios/">Ver cuánto cuestan las clases →</a></p>`}
       </div>
     </div>
   </section>
