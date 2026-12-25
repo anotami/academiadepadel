@@ -35,7 +35,7 @@ function pagina(c) {
 
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C2DJ9V0L4Z"></script>
-<script src="../../assets/js/gtag-init.js?v=2"></script>
+<script src="../../assets/js/gtag-init.js?v=3"></script>
 
 <title>${esc(c.titulo)} | ${MARCA.nombre}</title>
 <meta name="description" content="${esc(c.descripcion)}">

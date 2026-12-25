@@ -21,4 +21,7 @@ gtag("consent", "default", {
 });
 
 gtag("js", new Date());
+// Propiedad visible en la cuenta de Gabo (academiadepadel-e5441): es la que se consulta.
+gtag("config", "G-3ZP1B3WG7T");
+// ID original del sitio: no se encontró su propiedad; se mantiene para no cortar su historial.
 gtag("config", "G-C2DJ9V0L4Z");
