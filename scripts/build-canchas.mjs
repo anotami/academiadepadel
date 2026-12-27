@@ -389,7 +389,7 @@ ${tarjetas}
 </footer>
 
 <script src="../assets/js/main.js?v=13"></script>
-<script src="../assets/js/cookie-banner.js?v=2"></script>
+<script src="../assets/js/cookie-banner.js?v=3"></script>
 </body>
 </html>
 `;

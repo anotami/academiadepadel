@@ -39,6 +39,19 @@ function jsonld(s) {
   return JSON.stringify({ "@context": "https://schema.org", "@graph": grafo });
 }
 
+// Programas y precios de la academia, enlazados desde cada sede. Los textos resumen lo ya publicado en /clases/.
+const slugDistrito = (z) => z.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-");
+const enlacesClases = (s) => [
+  ["../../clases/inicial/", "Clases para principiantes", "Empuñadura, golpes básicos y reglas"],
+  ["../../clases/intermedio/", "Nivel intermedio", "Pared, volea, bandeja y juego en pareja"],
+  ["../../clases/adultos/", "Clases para adultos", "En grupos de 2 a 4 o de a uno"],
+  ["../../clases/ninos/", "Niños y adolescentes", "De 8 a 15 años, agrupados por nivel"],
+  ["../../clases/mujeres/", "Clases para mujeres", "En grupo de mujeres o mixto"],
+  ["../../clases/particulares/", "Clases particulares", "1 a 1, para corregir tu técnica"],
+  ["../../clases/precios/", "Precios de las clases", "Clase suelta y paquetes de 4 u 8"],
+  [`../../canchas/${slugDistrito(s.zona)}.html`, `Canchas de pádel en ${s.zona}`, "Dirección, horario y tarifa de cada club"]
+].map(([h, t, d]) => `        <a class="card sede-enlace" href="${h}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a>`).join("\n");
+
 function pagina(s) {
   const wa = waLink(`Hola, quiero reservar una clase en ${s.nombre}`);
   const mapa = encodeURIComponent(`${s.nombre}, ${s.direccion}, Lima`);
@@ -131,6 +144,16 @@ ${s.amenidades.map((a) => `          <li class="amenity-badge">${a}</li>`).join(
 
   <section class="section">
     <div class="container">
+      <h2 class="section-title">Elegí tu clase de pádel</h2>
+      <p class="section-sub">Estos son los programas de la academia. Contame cuál te interesa y vemos qué horario hay en ${esc(s.nombre)}.</p>
+      <div class="sede-bloques sede-sedes">
+${enlacesClases(s)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
       <h2 class="section-title">Dónde queda</h2>
       <p class="section-sub">${esc(s.nombre)}, ${esc(s.direccion)}.</p>
       <div class="sede-mapa">
@@ -147,7 +170,7 @@ ${s.amenidades.map((a) => `          <li class="amenity-badge">${a}</li>`).join(
     </div>
   </section>
 
-  <section class="section section-alt">
+  <section class="section">
     <div class="container">
       <h2 class="section-title">Preguntas frecuentes sobre esta sede</h2>
       <div class="faq-list">
@@ -174,7 +197,7 @@ ${preguntas(s).map(([n, r]) => `        <details class="faq-item"><summary>${esc
 </a>
 
 <script src="../../assets/js/main.js?v=15"></script>
-<script src="../../assets/js/cookie-banner.js?v=2"></script>
+<script src="../../assets/js/cookie-banner.js?v=3"></script>
 <script src="https://academia-chat.debaja-pe.workers.dev/widget.js" data-privacy="https://academiadepadel.pe/privacidad.html#chat" data-whatsapp="${waLink(`Hola, vi en la web ${"las clases en " + s.nombre} y quiero más información`)}" defer></script>  <!-- academia-chat/widget.js -->
 </body>
 </html>
